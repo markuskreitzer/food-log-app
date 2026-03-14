@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BarChart3, TrendingUp, Target, Droplets, Moon, Activity, Zap } from 'lucide-react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { Activity, BarChart3, Droplets, Moon, Target, TrendingUp, Zap } from 'lucide-react';
+import React, { useState } from 'react';
+import { CartesianGrid, Cell,Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+
 import { useAnalytics } from '../hooks';
 
 const COLORS = ['#06b6d4', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#6366f1'];

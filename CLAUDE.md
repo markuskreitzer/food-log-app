@@ -6,170 +6,129 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Development server**: `npm run dev` (runs on http://localhost:5173)
 - **Build**: `npm run build` (TypeScript check + Vite build)
-- **Linting**: `npm run lint` (ESLint)
+- **Type checking**: `npm run typecheck` (TypeScript check only, no build)
+- **Linting**: `npm run lint` (ESLint), `npm run lint:fix` (auto-fix)
+- **Formatting**: `npm run format` (Prettier), `npm run format:check` (check only)
+- **CSS Linting**: `npm run style:lint` (Stylelint), `npm run style:fix` (auto-fix)
+- **Markdown Linting**: `npm run markdown:lint`, `npm run markdown:fix` (auto-fix)
+- **Quality checks**: `npm run quality` (all checks), `npm run quality:fix` (auto-fix all)
+- **Pre-commit**: `npm run pre-commit` (comprehensive check: quality + tests + build)
 - **Testing**: `npm test` (Vitest watch mode), `npm run test:run` (single run)
+- **Single test file**: `npx vitest run src/__tests__/someFile.test.ts`
 - **Test coverage**: `npm run test:coverage`
 - **Preview**: `npm run preview` (preview production build)
 
-## ⚠️ CRITICAL: Pre-Commit Workflow
+## Pre-Commit Workflow
 
-**ALWAYS run production build before committing to prevent deployment failures:**
+**ALWAYS run `npm run pre-commit` before committing.** The dev server is more permissive than production builds.
 
-1. **Make your changes**
-2. **Test locally**: `npm run dev` 
-3. **Run production build**: `npm run build` ✅ **REQUIRED**
-4. **Fix any TypeScript errors** that appear in the build
-5. **Commit only after successful build**: `git add . && git commit -m "message"`
-6. **Push**: `git push`
+This runs: `quality` (typecheck + lint + format + style + markdown) → `test:run` → `build`
 
-**Common TypeScript issues to watch for:**
-- Unused imports/variables (remove them)
-- Missing imports (add them) 
-- Type mismatches in component props
-- Undefined object properties (use null checks: `value || 0` or `value?.property`)
-
-The development server (`npm run dev`) may be more permissive than the production build, so the production build is the source of truth for deployment readiness.
+If it fails:
+- **Quality issues**: `npm run quality:fix` auto-fixes most problems
+- **TypeScript errors**: Fix manually (unused imports, type mismatches, missing null checks)
+- **Test/build failures**: Fix the underlying code
 
 ## Architecture Overview
 
 ### Tech Stack
-- **Frontend**: React 19, TypeScript, Tailwind CSS, Framer Motion
+
+- **Frontend**: React 19, TypeScript, Tailwind CSS v3, Framer Motion
 - **Backend**: Firebase Authentication, Firestore Database
-- **Build**: Vite
-- **Testing**: Vitest, React Testing Library
-- **PDF Export**: jsPDF, html2canvas
+- **Build**: Vite 7 (with manual chunk splitting: vendor/firebase/ui)
+- **Validation**: Zod schemas for data integrity
+- **Testing**: Vitest + React Testing Library (jsdom environment, globals enabled)
+- **PDF Export**: jsPDF + html2canvas
+- **Deployment**: Vercel (SPA with fallback routing)
+- **Charts**: Recharts for analytics visualizations
 
-### Key Architectural Patterns
+Note: `zustand` and `@tanstack/react-query` are installed but not currently used.
 
-**Data Flow**: The app uses a hybrid local/cloud storage approach:
-- Data is immediately saved to localStorage for offline functionality
-- When authenticated, data is debounced-saved to Firestore (1 second delay)
-- On load, tries Firestore first, falls back to localStorage
-- Manual sync available via `forceSave()` in `useFoodLog` hook
+### Routes (React Router v7)
 
-**State Management**: React hooks pattern with custom hooks:
-- `useAuth` - Firebase authentication state
-- `useFoodLog` - Food log data with auto-sync
-- `useExport` - Export functionality
-- `useDateNavigation` - Date navigation state
+- `/` — Timeline (default)
+- `/add` — Quick add/log
+- `/water` — Water tracking
+- `/analytics` — Analytics dashboard
+- `/profile` — User profile
+- `/settings` — Settings
+- `/signin` — Sign-in page
+- `/legacy` — Old food log page
+- `/privacy` — Privacy policy
 
-**Component Structure**:
-- `src/components/` - UI components organized by feature
-- `src/pages/` - Route-level components
-- `src/hooks/` - Custom React hooks
-- `src/services/` - External service integrations (Firebase, export)
-- `src/utils/` - Pure utility functions
-- `src/types/` - TypeScript type definitions
+Bottom tab navigation is shown on main app pages. Auth modal overlays for unauthenticated users.
 
-### Firebase Configuration
-App can run in two modes:
-1. **Configured**: Full Firebase integration with authentication and cloud sync
-2. **Unconfigured**: Local-only mode with localStorage persistence
+### Data Flow: Hybrid Local/Cloud Storage
 
-Check `isFirebaseConfigured` in `src/services/firebase.ts` for current mode.
+1. Data is immediately saved to localStorage for offline functionality
+2. When authenticated, data is debounced-saved to Firestore (1 second delay)
+3. On load, tries Firestore first, falls back to localStorage
+4. Manual sync available via `forceSave()` in `useFoodLog` hook
 
-### Data Model
-Core type is `FoodLog` with:
+### State Management: Custom Hooks Pattern
+
+- `useAuth` — Firebase auth state (email/password, Google, Facebook)
+- `useFoodLog` — Core data management with dual localStorage/Firestore sync
+- `usePreferences` — User settings (water goals, units, theme, time format)
+- `useDateNavigation` — Date navigation state
+- `useAnalytics` — Analytics data aggregation
+- `useTimelineData` — Timeline-specific data processing
+- `useExport` — Export UI state management
+
+### Data Model & Validation
+
+Core type is `FoodLog` (`src/types/index.ts`) with:
 - Meals: breakfast, lunch, dinner (each with time + 7 food categories)
 - Snacks: mid-morning, mid-day, nighttime
-- Health metrics: bowel movements, exercise, water, sleep quality/hours, notes
+- Health metrics: bowel movements, exercise, water, sleep quality (0-100)/hours, notes
 - Auto-timestamps: createdAt, updatedAt
 
+Zod schemas (`src/schemas/foodLogSchema.ts`) validate and migrate data on every load:
+- Time format validation (12h AM/PM)
+- Sleep quality enforces 0-100 percentage (migrates from old 1-5 scale)
+- Sleep hours supports "8h 30m" format
+- Automatic data migration on schema mismatch
+
+### Firebase Configuration
+
+App runs in two modes based on `isFirebaseConfigured` in `src/services/firebase.ts`:
+1. **Configured**: Full Firebase integration (requires `VITE_FIREBASE_*` env vars in `.env.local`)
+2. **Unconfigured**: Local-only mode with localStorage persistence
+
+Required env vars: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`
+
 ### Export System
-Two-tier export system:
-- `exportService.ts` - Core export logic (PDF generation, data formatting)
-- `useExport.ts` - React hook for UI state management
+
+- `src/services/exportService.ts` — Core export logic (PDF generation, data formatting)
+- `src/hooks/useExport.ts` — React hook for UI state management
 - Supports date ranges and multiple formats (PDF, text)
 
-### Key Files to Understand
-- `src/hooks/useFoodLog.ts` - Core data management logic with error handling for Firestore index issues
-- `src/services/firestore.ts` - Firestore operations with proper error handling
-- `src/types/index.ts` - Complete type definitions
-- `src/App.tsx` - Main app structure with auth modal and routing
+### Key Files
 
-### Testing Strategy
-- Unit tests for utilities and services
-- Integration tests for hooks
-- Component tests for UI interactions
-- Test files in `src/__tests__/`
+- `src/App.tsx` — Main app structure with routing, auth modal, ErrorBoundary
+- `src/hooks/useFoodLog.ts` — Core data management with error handling for Firestore index issues
+- `src/hooks/useAuth.tsx` — Auth context provider and hook
+- `src/services/firestore.ts` — Firestore operations with error handling
+- `src/schemas/foodLogSchema.ts` — Zod validation with data migration
+- `src/types/index.ts` — Complete type definitions
+- `tailwind.config.js` — Custom color palette (jewel tones with HSL CSS variables)
 
-## 🛡️ Quality Assurance Protocol
+### Testing
 
-### **MANDATORY Visual Testing Requirements**
+- Test files in `src/__tests__/` and `tests/`
+- Setup file: `src/test-setup.ts` (mocks Firebase env vars and localStorage)
+- Vitest globals enabled (no imports needed for describe/it/expect)
 
-**CRITICAL**: After ANY styling, UI changes, or dependency updates, you MUST:
+## Visual Testing Requirements
 
-1. **Take Screenshots with Playwright MCP:**
-   ```bash
-   # Navigate to page and take screenshot
-   mcp__playwright__browser_navigate -> http://localhost:5173
-   mcp__playwright__browser_take_screenshot -> filename: "test-homepage.png"
-   ```
+After UI changes, verify with Playwright MCP:
 
-2. **Verify Styles are Rendering:**
-   - ✅ Check that fonts are NOT default serif (Times New Roman)
-   - ✅ Verify colors, backgrounds, and gradients are visible
-   - ✅ Confirm the page is NOT just black text on white background
-   - ✅ Test bottom navigation tabs are styled and functional
+1. Start dev server: `npm run dev`
+2. Navigate to affected pages and take screenshots
+3. Verify: fonts are not default serif, Tailwind classes render, no console errors
+4. Test both mobile (375x667) and desktop (1920x1080) viewports
+5. Test bottom navigation tabs and interactive elements
 
-3. **Test Multiple Viewports:**
-   ```bash
-   # Mobile viewport (iPhone)
-   mcp__playwright__browser_resize -> width: 375, height: 667
-   # Desktop viewport
-   mcp__playwright__browser_resize -> width: 1920, height: 1080
-   ```
+### Tailwind CSS Version Warning
 
-### **Critical Pre-Commit Checks**
-
-- [ ] **Visual Verification**: Take screenshots of main pages
-- [ ] **Console Clean**: No errors in browser console
-- [ ] **Build Success**: `npm run build` completes without errors
-- [ ] **CSS Processing**: Tailwind classes are being applied (not raw CSS)
-- [ ] **Navigation Test**: Bottom tabs work and highlight active state
-- [ ] **Responsive Test**: Content doesn't overflow horizontally on mobile
-
-### **Common Issues & Solutions**
-
-**❌ Problem**: White page with default serif fonts
-- **✅ Solution**: Check PostCSS and Tailwind CSS version compatibility
-
-**❌ Problem**: Styles not applying after dependency changes
-- **✅ Solution**: Restart dev server completely (`killall node` then `npm run dev`)
-
-**❌ Problem**: Horizontal scrolling on mobile
-- **✅ Solution**: Verify `overflow-x: hidden` in CSS and no fixed-width elements
-
-### **Version Compatibility Warnings**
-
-⚠️ **CRITICAL**: Never mix Tailwind CSS versions:
-- **v3.x**: Uses traditional PostCSS config: `plugins: { tailwindcss: {}, autoprefixer: {} }`
-- **v4.x** (alpha): Uses `@tailwindcss/postcss` package and different syntax
-- **Always check `package.json` for version consistency**
-
-### **Playwright MCP Testing Commands**
-
-Essential commands for quality assurance:
-```bash
-# Basic navigation and screenshot
-mcp__playwright__browser_navigate -> url: "http://localhost:5173"
-mcp__playwright__browser_take_screenshot -> fullPage: true
-
-# Check for console errors
-mcp__playwright__browser_console_messages
-
-# Test navigation
-mcp__playwright__browser_click -> element: "Water tab", ref: "e642"
-
-# Mobile viewport testing
-mcp__playwright__browser_resize -> width: 375, height: 667
-```
-
-### **Prevention Checklist**
-
-Before committing any changes:
-1. 🔍 **Screenshot test**: Does the page look visually correct?
-2. 🖥️ **Console check**: Any JavaScript errors?
-3. 📱 **Mobile test**: Responsive design working?
-4. 🏗️ **Build test**: `npm run build` successful?
-5. 🎨 **Style test**: Tailwind classes rendering properly?
+This project uses Tailwind CSS v3.x with traditional PostCSS config (`plugins: { tailwindcss: {}, autoprefixer: {} }`). Never mix with v4.x syntax or `@tailwindcss/postcss` package.

@@ -1,8 +1,9 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { Clock } from 'lucide-react';
-import { TimeInput, TextInput } from '../ui';
+import React from 'react';
+
 import type { SnackSectionProps } from '../../types';
+import { TextInput,TimeInput } from '../ui';
 
 const SnackSection: React.FC<SnackSectionProps> = ({
   snackData,

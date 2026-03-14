@@ -1,7 +1,8 @@
-import { useState, useEffect, useContext, createContext, type ReactNode } from 'react';
+import { createContext, type ReactNode,useContext, useEffect, useState } from 'react';
+
 import { authService } from '../services/auth';
+import type { AuthState,User } from '../types';
 import { syncLocalStorageToFirestore } from '../utils/dataMigration';
-import type { User, AuthState } from '../types';
 
 // Create the auth context
 const AuthContext = createContext<{

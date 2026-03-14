@@ -1,10 +1,11 @@
+import { AnimatePresence,motion } from 'framer-motion';
+import { ChevronRight,FileText, LogOut, Settings, Sparkles, Target, User } from 'lucide-react';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { User, Settings, Target, FileText, LogOut, Sparkles, ChevronRight } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
+
 import AuthForm from '../components/auth/AuthForm';
 import ExportModal from '../components/export/ExportModal';
+import { useAuth } from '../hooks/useAuth';
 
 const ProfilePage: React.FC = () => {
   const { user, signOut } = useAuth();

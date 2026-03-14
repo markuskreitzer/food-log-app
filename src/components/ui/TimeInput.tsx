@@ -1,6 +1,6 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { Clock } from 'lucide-react';
+import React from 'react';
 
 interface TimeInputProps {
   label: string;

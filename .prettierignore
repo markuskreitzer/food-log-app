@@ -1,0 +1,12 @@
+dist
+build
+coverage
+node_modules
+*.min.js
+*.min.css
+.env*
+.git
+CHANGELOG.md
+package-lock.json
+yarn.lock
+pnpm-lock.yaml

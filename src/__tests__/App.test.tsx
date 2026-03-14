@@ -1,6 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom';
+
+import { render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
 import App from '../App';
 
 // Mock Firebase
@@ -24,20 +26,20 @@ vi.mock('../services/auth', () => ({
 describe('App', () => {
   it('renders the food log application', async () => {
     render(<App />);
-    
-    // Wait for loading to complete and check for all Food Log elements
+
+    // Wait for loading to complete and check for Food Timeline elements
     await waitFor(() => {
-      expect(screen.getAllByText('Food Log')).toHaveLength(2); // Nav and main header
+      expect(screen.getByText('Food Timeline')).toBeInTheDocument(); // Main header
     });
-    
+
     // Check if the sign in button is present when not authenticated
     expect(screen.getByText('Sign In')).toBeInTheDocument();
   });
 
   it('shows loading state initially', () => {
     render(<App />);
-    
+
     // Initially should show loading state
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.getByText('Loading your food log...')).toBeInTheDocument();
   });
 });

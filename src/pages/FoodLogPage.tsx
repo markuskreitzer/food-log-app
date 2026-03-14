@@ -1,15 +1,15 @@
-import React from 'react';
 import { motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Calendar, Save, Loader2 } from 'lucide-react';
-import { formatDate } from '../utils';
-import { useFoodLog, useAuth, useDateNavigation } from '../hooks';
+import { Calendar, ChevronLeft, ChevronRight, Loader2,Save } from 'lucide-react';
+import React from 'react';
+
 import {
-  MealSection,
-  SnackSection,
   HealthMetricsSection,
+  MealSection,
+  NotesSection,
   SleepSection,
-  NotesSection
-} from '../components';
+  SnackSection} from '../components';
+import { useAuth, useDateNavigation,useFoodLog } from '../hooks';
+import { formatDate } from '../utils';
 
 const FoodLogPage: React.FC = () => {
   const { user } = useAuth();

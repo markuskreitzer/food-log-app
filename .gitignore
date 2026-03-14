@@ -111,3 +111,12 @@ tmp/
 temp/
 firestore-indexes.txt
 firestore-security-rules.txt
+
+# Playwright artifacts
+.playwright-mcp/
+playwright-report/
+test-results/
+test-artifacts/
+
+# Dev server PID
+.devserver.pid

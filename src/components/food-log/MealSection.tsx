@@ -1,8 +1,9 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import { Utensils } from 'lucide-react';
+import React from 'react';
+
 import type { MealSectionProps } from '../../types';
-import { TimeInput, TextAreaField, NumberInput, TextInput } from '../ui';
+import { NumberInput, TextAreaField, TextInput,TimeInput } from '../ui';
 
 const MealSection: React.FC<MealSectionProps> = ({ 
   mealData, 
