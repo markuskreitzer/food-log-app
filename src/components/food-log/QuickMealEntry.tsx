@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Save, Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Save, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+
 import type { MealData } from '../../types';
-import { TimeInput, TextAreaField } from '../ui';
+import { TextAreaField, TimeInput } from '../ui';
 
 interface QuickMealEntryProps {
   mealType: 'breakfast' | 'lunch' | 'dinner';
   initialData?: MealData;
   onSave: (mealData: MealData) => Promise<void>;
   onClose: () => void;
-  loading?: boolean;
 }
 
 export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
@@ -18,28 +18,30 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
   onSave,
   onClose,
 }) => {
-  const [mealData, setMealData] = useState<MealData>(initialData || {
-    time: new Date().toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      hour12: true 
-    }),
-    meatDairy: '',
-    vegetablesFruits: '',
-    breadsCerealsGrains: '',
-    fats: '',
-    candySweets: '',
-    waterIntake: '',
-    otherDrinks: ''
-  });
+  const [mealData, setMealData] = useState<MealData>(
+    initialData || {
+      time: new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }),
+      meatDairy: '',
+      vegetablesFruits: '',
+      breadsCerealsGrains: '',
+      fats: '',
+      candySweets: '',
+      waterIntake: '',
+      otherDrinks: '',
+    }
+  );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showClearConfirmation, setShowClearConfirmation] = useState(false);
 
   const mealDisplayNames = {
     breakfast: 'Breakfast',
-    lunch: 'Lunch', 
-    dinner: 'Dinner'
+    lunch: 'Lunch',
+    dinner: 'Dinner',
   };
 
   const handleSave = async () => {
@@ -60,10 +62,10 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
 
   const handleClear = () => {
     const clearedData = {
-      time: new Date().toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
+      time: new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
         minute: '2-digit',
-        hour12: true 
+        hour12: true,
       }),
       meatDairy: '',
       vegetablesFruits: '',
@@ -71,14 +73,14 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
       fats: '',
       candySweets: '',
       waterIntake: '',
-      otherDrinks: ''
+      otherDrinks: '',
     };
     setMealData(clearedData);
     setShowClearConfirmation(false);
   };
 
-  const hasContent = Object.values(mealData).some(value => 
-    value && value.toString().trim() !== ''
+  const hasContent = Object.values(mealData).some(
+    value => value && value.toString().trim() !== ''
   );
 
   return (
@@ -93,7 +95,7 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
         initial={{ scale: 0.9, y: 20, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.9, y: 20, opacity: 0 }}
-        transition={{ type: "spring", duration: 0.3 }}
+        transition={{ type: 'spring', duration: 0.3 }}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
@@ -108,7 +110,7 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
               <p className="text-sm text-gray-500">Add your meal details</p>
             </div>
           </div>
-          
+
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
@@ -123,63 +125,63 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
             <TimeInput
               label="Time"
               value={mealData.time}
-              onChange={(value) => updateField('time', value)}
+              onChange={value => updateField('time', value)}
             />
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <TextAreaField
                 label="🥩 Meat & Dairy"
                 value={mealData.meatDairy}
-                onChange={(value) => updateField('meatDairy', value)}
+                onChange={value => updateField('meatDairy', value)}
                 placeholder="e.g., chicken breast, greek yogurt, eggs..."
                 rows={2}
               />
-              
+
               <TextAreaField
                 label="🥬 Vegetables & Fruits"
                 value={mealData.vegetablesFruits}
-                onChange={(value) => updateField('vegetablesFruits', value)}
+                onChange={value => updateField('vegetablesFruits', value)}
                 placeholder="e.g., spinach salad, apple, carrots..."
                 rows={2}
               />
-              
+
               <TextAreaField
                 label="🍞 Breads & Grains"
                 value={mealData.breadsCerealsGrains}
-                onChange={(value) => updateField('breadsCerealsGrains', value)}
+                onChange={value => updateField('breadsCerealsGrains', value)}
                 placeholder="e.g., brown rice, whole wheat bread..."
                 rows={2}
               />
-              
+
               <TextAreaField
                 label="🥑 Fats & Oils"
                 value={mealData.fats}
-                onChange={(value) => updateField('fats', value)}
+                onChange={value => updateField('fats', value)}
                 placeholder="e.g., olive oil, avocado, nuts..."
                 rows={2}
               />
-              
+
               <TextAreaField
                 label="🍭 Sweets & Treats"
                 value={mealData.candySweets}
-                onChange={(value) => updateField('candySweets', value)}
+                onChange={value => updateField('candySweets', value)}
                 placeholder="e.g., dark chocolate, cookies..."
                 rows={2}
               />
-              
+
               <div className="space-y-4">
                 <TextAreaField
                   label="💧 Water with Meal"
                   value={mealData.waterIntake}
-                  onChange={(value) => updateField('waterIntake', value)}
+                  onChange={value => updateField('waterIntake', value)}
                   placeholder="e.g., 16 oz water"
                   rows={1}
                 />
-                
+
                 <TextAreaField
                   label="🥤 Other Drinks"
                   value={mealData.otherDrinks}
-                  onChange={(value) => updateField('otherDrinks', value)}
+                  onChange={value => updateField('otherDrinks', value)}
                   placeholder="e.g., coffee, tea, juice..."
                   rows={1}
                 />
@@ -198,7 +200,7 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
             >
               Cancel
             </button>
-            
+
             {hasContent && (
               <button
                 onClick={() => setShowClearConfirmation(true)}
@@ -210,7 +212,7 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
               </button>
             )}
           </div>
-          
+
           <button
             onClick={handleSave}
             disabled={!hasContent || isSubmitting}
@@ -248,13 +250,17 @@ export const QuickMealEntry: React.FC<QuickMealEntryProps> = ({
                 <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
                   <Trash2 className="w-5 h-5 text-red-600" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900">Clear All Data?</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Clear All Data?
+                </h3>
               </div>
-              
+
               <p className="text-gray-600 mb-6">
-                Are you sure you want to clear all {mealDisplayNames[mealType].toLowerCase()} data? This action cannot be undone.
+                Are you sure you want to clear all{' '}
+                {mealDisplayNames[mealType].toLowerCase()} data? This action
+                cannot be undone.
               </p>
-              
+
               <div className="flex justify-end gap-3">
                 <button
                   onClick={() => setShowClearConfirmation(false)}

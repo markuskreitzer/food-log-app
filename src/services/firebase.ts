@@ -1,6 +1,8 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
+import { type FirebaseApp, initializeApp } from 'firebase/app';
+import { type Auth, getAuth } from 'firebase/auth';
+import { type Firestore, getFirestore } from 'firebase/firestore';
+
+import { dlog, dwarn } from '../utils/debug';
 
 // Firebase configuration
 // These environment variables need to be set in .env.local
@@ -14,42 +16,39 @@ const firebaseConfig = {
 };
 
 // Debug Firebase config
-console.log('Firebase config loaded:', {
+dlog('Firebase config loaded:', {
   hasApiKey: !!firebaseConfig.apiKey,
   hasAuthDomain: !!firebaseConfig.authDomain,
   hasProjectId: !!firebaseConfig.projectId,
-  projectId: firebaseConfig.projectId
+  projectId: firebaseConfig.projectId,
 });
 
 // Check if Firebase is configured
-export const isFirebaseConfigured = !!
-  (firebaseConfig.apiKey && 
-   firebaseConfig.authDomain && 
-   firebaseConfig.projectId);
+export const isFirebaseConfigured = !!(
+  firebaseConfig.apiKey &&
+  firebaseConfig.authDomain &&
+  firebaseConfig.projectId
+);
 
-let app: any;
-let auth: any;
-let db: any;
+let app: FirebaseApp | undefined;
+let _auth: Auth | undefined;
+let _db: Firestore | undefined;
 
 try {
   if (isFirebaseConfigured) {
-    console.log('Initializing Firebase...');
-    // Initialize Firebase
+    dlog('Initializing Firebase...');
     app = initializeApp(firebaseConfig);
-    
-    // Initialize Firebase Authentication and get a reference to the service
-    auth = getAuth(app);
-    
-    // Initialize Cloud Firestore and get a reference to the service
-    db = getFirestore(app);
-    
-    console.log('Firebase initialized successfully');
+    _auth = getAuth(app);
+    _db = getFirestore(app);
+    dlog('Firebase initialized successfully');
   } else {
-    console.warn('Firebase not configured - missing environment variables');
+    dwarn('Firebase not configured - missing environment variables');
   }
 } catch (error) {
   console.error('Firebase initialization failed:', error);
 }
 
-export { auth, db };
+// Consumers guard usage behind isFirebaseConfigured before calling Firebase APIs
+export const auth = _auth as Auth;
+export const db = _db as Firestore;
 export default app;

@@ -1,39 +1,39 @@
-import {
-  doc,
-  getDoc,
-  setDoc,
-  serverTimestamp
-} from 'firebase/firestore';
-import { db, isFirebaseConfigured } from './firebase';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+
 import type { ApiResponse } from '../types';
+import { convertTimestamp } from '../utils/firebaseTimestamp';
+import { db, isFirebaseConfigured } from './firebase';
 
 // User Preferences Types
 export interface UserPreferences {
   id?: string;
   userId: string;
-  
+
   // Water preferences
   defaultWaterAmount: number; // Default water amount in oz
-  dailyWaterGoal: number;     // Daily water goal in oz
-  
+  dailyWaterGoal: number; // Daily water goal in oz
+
   // General preferences
   units: 'imperial' | 'metric'; // For future expansion
-  timeFormat: '12h' | '24h';    // For future expansion
-  
+  timeFormat: '12h' | '24h'; // For future expansion
+
   // Notification preferences (for future)
   enableWaterReminders: boolean;
   waterReminderInterval: number; // in minutes
-  
+
   // UI preferences
   theme: 'light' | 'dark' | 'auto'; // For future dark mode
-  
+
   // Timestamps
   createdAt?: string;
   updatedAt?: string;
 }
 
 // Default preferences for new users
-export const DEFAULT_PREFERENCES: Omit<UserPreferences, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
+export const DEFAULT_PREFERENCES: Omit<
+  UserPreferences,
+  'id' | 'userId' | 'createdAt' | 'updatedAt'
+> = {
   defaultWaterAmount: 32,
   dailyWaterGoal: 128,
   units: 'imperial',
@@ -46,12 +46,6 @@ export const DEFAULT_PREFERENCES: Omit<UserPreferences, 'id' | 'userId' | 'creat
 export class PreferencesService {
   private readonly COLLECTION_NAME = 'userPreferences';
   private readonly LOCAL_STORAGE_KEY = 'foodlogger_preferences';
-
-  // Helper method to convert Firestore timestamps to ISO strings
-  private convertTimestamp(timestamp: any): string {
-    if (!timestamp) return new Date().toISOString();
-    return timestamp.toDate?.()?.toISOString() || timestamp;
-  }
 
   // LocalStorage methods
   private getPreferencesFromLocalStorage(): UserPreferences | null {
@@ -76,14 +70,16 @@ export class PreferencesService {
   }
 
   // Get user preferences
-  async getUserPreferences(userId: string): Promise<ApiResponse<UserPreferences>> {
+  async getUserPreferences(
+    userId: string
+  ): Promise<ApiResponse<UserPreferences>> {
     // If no userId (unauthenticated), use localStorage
     if (!userId) {
       const localPrefs = this.getPreferencesFromLocalStorage();
       if (localPrefs) {
         return {
           success: true,
-          data: localPrefs
+          data: localPrefs,
         };
       } else {
         // Return default preferences for unauthenticated users
@@ -92,12 +88,12 @@ export class PreferencesService {
           userId: 'local',
           id: 'local',
           createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date().toISOString(),
         };
         this.savePreferencesToLocalStorage(defaultPrefs);
         return {
           success: true,
-          data: defaultPrefs
+          data: defaultPrefs,
         };
       }
     }
@@ -109,7 +105,7 @@ export class PreferencesService {
       if (localPrefs) {
         return {
           success: true,
-          data: { ...localPrefs, userId }
+          data: { ...localPrefs, userId },
         };
       } else {
         const defaultPrefs: UserPreferences = {
@@ -117,12 +113,12 @@ export class PreferencesService {
           userId,
           id: userId,
           createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date().toISOString(),
         };
         this.savePreferencesToLocalStorage(defaultPrefs);
         return {
           success: true,
-          data: defaultPrefs
+          data: defaultPrefs,
         };
       }
     }
@@ -136,13 +132,13 @@ export class PreferencesService {
         const preferences: UserPreferences = {
           id: docSnap.id,
           ...data,
-          createdAt: this.convertTimestamp(data.createdAt),
-          updatedAt: this.convertTimestamp(data.updatedAt)
+          createdAt: convertTimestamp(data.createdAt),
+          updatedAt: convertTimestamp(data.updatedAt),
         } as UserPreferences;
 
         return {
           success: true,
-          data: preferences
+          data: preferences,
         };
       } else {
         // Return default preferences if none exist
@@ -151,24 +147,27 @@ export class PreferencesService {
           userId,
           id: userId,
         };
-        
+
         return {
           success: true,
-          data: defaultPrefs
+          data: defaultPrefs,
         };
       }
     } catch (error) {
       console.error('Error getting user preferences:', error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to get user preferences'
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to get user preferences',
       };
     }
   }
 
   // Create or update user preferences
   async updateUserPreferences(
-    userId: string, 
+    userId: string,
     preferences: Partial<UserPreferences>
   ): Promise<ApiResponse<UserPreferences>> {
     // If no userId (unauthenticated), use localStorage
@@ -182,21 +181,21 @@ export class PreferencesService {
           userId: 'local',
           id: 'local',
           updatedAt: new Date().toISOString(),
-          createdAt: existingPrefs?.createdAt || new Date().toISOString()
+          createdAt: existingPrefs?.createdAt || new Date().toISOString(),
         };
-        
+
         this.savePreferencesToLocalStorage(updatedPrefs);
-        
+
         return {
           success: true,
           data: updatedPrefs,
-          message: 'Preferences saved locally'
+          message: 'Preferences saved locally',
         };
       } catch (error) {
         console.error('Error updating local preferences:', error);
         return {
           success: false,
-          error: 'Failed to save preferences locally'
+          error: 'Failed to save preferences locally',
         };
       }
     }
@@ -213,73 +212,83 @@ export class PreferencesService {
           userId,
           id: userId,
           updatedAt: new Date().toISOString(),
-          createdAt: existingPrefs?.createdAt || new Date().toISOString()
+          createdAt: existingPrefs?.createdAt || new Date().toISOString(),
         };
-        
+
         this.savePreferencesToLocalStorage(updatedPrefs);
-        
+
         return {
           success: true,
           data: updatedPrefs,
-          message: 'Preferences saved locally'
+          message: 'Preferences saved locally',
         };
       } catch (error) {
         console.error('Error updating local preferences:', error);
         return {
           success: false,
-          error: 'Failed to save preferences locally'
+          error: 'Failed to save preferences locally',
         };
       }
     }
 
     try {
       const docRef = doc(db, this.COLLECTION_NAME, userId);
-      
+
       // Check if preferences already exist
       const existingDoc = await getDoc(docRef);
       const isUpdate = existingDoc.exists();
-      
+
       const preferencesData = {
         ...preferences,
         userId,
         updatedAt: serverTimestamp(),
-        ...(isUpdate ? {} : { createdAt: serverTimestamp() })
+        ...(isUpdate ? {} : { createdAt: serverTimestamp() }),
       };
 
       await setDoc(docRef, preferencesData, { merge: true });
 
       // Fetch the updated document
       const result = await this.getUserPreferences(userId);
-      
+
       if (result.success && result.data) {
         return {
           success: true,
           data: result.data,
-          message: isUpdate ? 'Preferences updated successfully' : 'Preferences created successfully'
+          message: isUpdate
+            ? 'Preferences updated successfully'
+            : 'Preferences created successfully',
         };
       } else {
         return {
           success: false,
-          error: 'Failed to retrieve updated preferences'
+          error: 'Failed to retrieve updated preferences',
         };
       }
     } catch (error) {
       console.error('Error updating user preferences:', error);
       return {
         success: false,
-        error: error instanceof Error ? error.message : 'Failed to update user preferences'
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to update user preferences',
       };
     }
   }
 
   // Initialize preferences for a new user
-  async initializeUserPreferences(userId: string): Promise<ApiResponse<UserPreferences>> {
+  async initializeUserPreferences(
+    userId: string
+  ): Promise<ApiResponse<UserPreferences>> {
     const actualUserId = userId || 'local';
-    const defaultPrefs: Omit<UserPreferences, 'id' | 'createdAt' | 'updatedAt'> = {
+    const defaultPrefs: Omit<
+      UserPreferences,
+      'id' | 'createdAt' | 'updatedAt'
+    > = {
       ...DEFAULT_PREFERENCES,
-      userId: actualUserId
+      userId: actualUserId,
     };
-    
+
     return this.updateUserPreferences(userId, defaultPrefs);
   }
 
@@ -293,12 +302,18 @@ export class PreferencesService {
 
   async updateNotificationPreferences(
     userId: string,
-    notificationPrefs: Pick<UserPreferences, 'enableWaterReminders' | 'waterReminderInterval'>
+    notificationPrefs: Pick<
+      UserPreferences,
+      'enableWaterReminders' | 'waterReminderInterval'
+    >
   ): Promise<ApiResponse<UserPreferences>> {
     return this.updateUserPreferences(userId, notificationPrefs);
   }
 
-  async updateTheme(userId: string, theme: UserPreferences['theme']): Promise<ApiResponse<UserPreferences>> {
+  async updateTheme(
+    userId: string,
+    theme: UserPreferences['theme']
+  ): Promise<ApiResponse<UserPreferences>> {
     return this.updateUserPreferences(userId, { theme });
   }
 }

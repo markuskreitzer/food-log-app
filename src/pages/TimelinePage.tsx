@@ -1,18 +1,31 @@
-import { format } from 'date-fns';
-import { AnimatePresence,motion } from 'framer-motion';
-import { Calendar, Loader2,RefreshCw } from 'lucide-react';
-import React, { useState } from 'react';
+import { format, parseISO } from 'date-fns';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Calendar, Loader2, RefreshCw } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
 
-import { QuickHealthMetricsEntry, QuickMealEntry, QuickSleepEntry,QuickSnackEntry } from '../components';
+import {
+  QuickHealthMetricsEntry,
+  QuickMealEntry,
+  QuickSleepEntry,
+  QuickSnackEntry,
+} from '../components';
 import { TimelineEntry } from '../components/timeline/TimelineEntry';
-import { useDateNavigation, useFoodLog,useTimelineData } from '../hooks';
+import { useDateNavigation, useFoodLog, useTimelineData } from '../hooks';
 import { validateFoodLog } from '../schemas/foodLogSchema';
 import type { MealData, SnackData } from '../types';
+import type { TimelineEntryData } from '../utils/timeline';
 
 interface ModalState {
   type: string;
   date: string;
-  entryType: 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'water' | 'exercise' | 'sleep';
+  entryType:
+    | 'breakfast'
+    | 'lunch'
+    | 'dinner'
+    | 'snack'
+    | 'water'
+    | 'exercise'
+    | 'sleep';
   snackType?: 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack';
 }
 
@@ -20,18 +33,22 @@ const TimelinePage: React.FC = () => {
   const { currentDate } = useDateNavigation();
   const [refreshing, setRefreshing] = useState(false);
   const [activeModal, setActiveModal] = useState<ModalState | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   // Load a wider range so multiple weeks/months are visible
-  const { timelineData, loading, error, refreshTimelineData, getDaySummary } = useTimelineData(90);
-  
-  // Use food log hook for current date to maintain stable context
-  const { 
-    foodLog, 
-    updateMeal, 
-    updateSnack, 
-    updateHealthMetric,
-    forceSave 
-  } = useFoodLog(currentDate);
+  const { timelineData, loading, error, refreshTimelineData, getDaySummary } =
+    useTimelineData(90);
+
+  // Use the selected entry's date for the modal, falling back to currentDate
+  const modalDate = useMemo(() => {
+    if (selectedDate) {
+      return parseISO(selectedDate);
+    }
+    return currentDate;
+  }, [selectedDate, currentDate]);
+
+  const { foodLog, updateMeal, updateSnack, updateHealthMetric, forceSave } =
+    useFoodLog(modalDate);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -47,53 +64,75 @@ const TimelinePage: React.FC = () => {
   // Removed problematic pull-to-refresh handler that interfered with iOS scrolling
 
   // Map timeline entry title to snack type
-  const getSnackTypeFromTitle = (title: string): 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack' => {
+  const getSnackTypeFromTitle = (
+    title: string
+  ): 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack' => {
     if (title.includes('Mid-Morning')) return 'midMorningSnack';
     if (title.includes('Afternoon')) return 'midDaySnack';
     return 'nighttimeSnack'; // Evening snack
   };
 
-  const handleTimelineEntryClick = (entry: any, dayDate: string) => {
+  const handleTimelineEntryClick = (
+    entry: { type: string; title: string },
+    dayDate: string
+  ) => {
     let modalType = entry.type;
-    let snackType: 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack' | undefined;
+    let snackType:
+      | 'midMorningSnack'
+      | 'midDaySnack'
+      | 'nighttimeSnack'
+      | undefined;
 
     // Handle snack types - need to determine which specific snack
     if (entry.type === 'snack') {
       snackType = getSnackTypeFromTitle(entry.title);
       modalType = snackType;
     }
-    
+
     // Handle health metrics
     if (entry.type === 'water' || entry.type === 'exercise') {
       modalType = 'healthMetrics';
     }
 
+    setSelectedDate(dayDate);
     setActiveModal({
       type: modalType,
       date: dayDate,
-      entryType: entry.type,
-      snackType
+      entryType: entry.type as ModalState['entryType'],
+      snackType,
     });
   };
 
+  const handleModalClose = () => {
+    setActiveModal(null);
+    setSelectedDate(null);
+  };
+
   // CRITICAL: Enhanced save handlers with data validation for patient safety
-  const handleMealSave = async (mealType: 'breakfast' | 'lunch' | 'dinner', mealData: MealData) => {
+  const handleMealSave = async (
+    mealType: 'breakfast' | 'lunch' | 'dinner',
+    mealData: MealData
+  ) => {
     try {
       // Validate data before saving
       const testLog = { ...foodLog, [mealType]: mealData };
       const validation = validateFoodLog(testLog);
       if (!validation.success) {
         console.error('Meal validation failed:', validation.errors);
-        setSaveSuccess(`Validation error: ${validation.errors?.[0] || 'Invalid data'}`);
+        setSaveSuccess(
+          `Validation error: ${validation.errors?.[0] || 'Invalid data'}`
+        );
         setTimeout(() => setSaveSuccess(null), 3000);
         return;
       }
-      
+
       Object.entries(mealData).forEach(([field, value]) => {
         updateMeal(mealType, field as keyof MealData, value as string);
       });
       await forceSave();
-      setSaveSuccess(`${mealType.charAt(0).toUpperCase() + mealType.slice(1)} updated!`);
+      setSaveSuccess(
+        `${mealType.charAt(0).toUpperCase() + mealType.slice(1)} updated!`
+      );
       setTimeout(() => setSaveSuccess(null), 2000);
     } catch (error) {
       console.error('Failed to save meal:', error);
@@ -102,18 +141,23 @@ const TimelinePage: React.FC = () => {
     }
   };
 
-  const handleSnackSave = async (snackType: 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack', snackData: SnackData) => {
+  const handleSnackSave = async (
+    snackType: 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack',
+    snackData: SnackData
+  ) => {
     try {
       // Validate data before saving
       const testLog = { ...foodLog, [snackType]: snackData };
       const validation = validateFoodLog(testLog);
       if (!validation.success) {
         console.error('Snack validation failed:', validation.errors);
-        setSaveSuccess(`Validation error: ${validation.errors?.[0] || 'Invalid data'}`);
+        setSaveSuccess(
+          `Validation error: ${validation.errors?.[0] || 'Invalid data'}`
+        );
         setTimeout(() => setSaveSuccess(null), 3000);
         return;
       }
-      
+
       Object.entries(snackData).forEach(([field, value]) => {
         updateSnack(snackType, field as keyof SnackData, value as string);
       });
@@ -127,20 +171,29 @@ const TimelinePage: React.FC = () => {
     }
   };
 
-  const handleHealthMetricsSave = async (healthData: { bowelMovements: string; exercise: string; dailyWaterIntake: string }) => {
+  const handleHealthMetricsSave = async (healthData: {
+    bowelMovements: string;
+    exercise: string;
+    dailyWaterIntake: string;
+  }) => {
     try {
       // Validate data before saving
       const testLog = { ...foodLog, ...healthData };
       const validation = validateFoodLog(testLog);
       if (!validation.success) {
         console.error('Health metrics validation failed:', validation.errors);
-        setSaveSuccess(`Validation error: ${validation.errors?.[0] || 'Invalid data'}`);
+        setSaveSuccess(
+          `Validation error: ${validation.errors?.[0] || 'Invalid data'}`
+        );
         setTimeout(() => setSaveSuccess(null), 3000);
         return;
       }
-      
+
       Object.entries(healthData).forEach(([field, value]) => {
-        updateHealthMetric(field as 'bowelMovements' | 'exercise' | 'dailyWaterIntake', value);
+        updateHealthMetric(
+          field as 'bowelMovements' | 'exercise' | 'dailyWaterIntake',
+          value
+        );
       });
       await forceSave();
       setSaveSuccess('Health metrics updated!');
@@ -152,18 +205,27 @@ const TimelinePage: React.FC = () => {
     }
   };
 
-  const handleSleepSave = async (sleepData: { sleepQuality: number; sleepHours: string }) => {
+  const handleSleepSave = async (sleepData: {
+    sleepQuality: number;
+    sleepHours: string;
+  }) => {
     try {
       // CRITICAL: Validate sleep data with healthcare standards
-      const testLog = { ...foodLog, sleepQuality: sleepData.sleepQuality, sleepHours: sleepData.sleepHours };
+      const testLog = {
+        ...foodLog,
+        sleepQuality: sleepData.sleepQuality,
+        sleepHours: sleepData.sleepHours,
+      };
       const validation = validateFoodLog(testLog);
       if (!validation.success) {
         console.error('Sleep validation failed:', validation.errors);
-        setSaveSuccess(`Sleep data error: ${validation.errors?.[0] || 'Invalid data'}`);
+        setSaveSuccess(
+          `Sleep data error: ${validation.errors?.[0] || 'Invalid data'}`
+        );
         setTimeout(() => setSaveSuccess(null), 3000);
         return;
       }
-      
+
       updateHealthMetric('sleepQuality', sleepData.sleepQuality);
       updateHealthMetric('sleepHours', sleepData.sleepHours);
       await forceSave();
@@ -179,7 +241,7 @@ const TimelinePage: React.FC = () => {
   return (
     <div className="flex flex-col h-screen bg-background pb-24 overflow-hidden">
       {/* Compact Header */}
-      <motion.div 
+      <motion.div
         className="sticky top-0 z-40 bg-gradient-to-r from-brand-orange to-red-500 text-white shadow-lg"
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -191,17 +253,19 @@ const TimelinePage: React.FC = () => {
               <Calendar className="w-5 h-5" />
               <h1 className="text-lg font-bold">Food Timeline</h1>
             </div>
-            
+
             <motion.button
               onClick={handleRefresh}
               disabled={refreshing}
               className="p-2 rounded-full bg-white/20 hover:bg-white/30 transition-colors disabled:opacity-50"
               whileTap={{ scale: 0.9 }}
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+              <RefreshCw
+                className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`}
+              />
             </motion.button>
           </div>
-          
+
           <p className="text-white/80 text-sm mt-1">
             {format(currentDate, 'EEEE, MMMM d, yyyy')}
           </p>
@@ -209,28 +273,36 @@ const TimelinePage: React.FC = () => {
       </motion.div>
 
       {/* Today Quick Stats */}
-      <motion.div 
+      <motion.div
         className="bg-white m-4 rounded-xl shadow-sm border border-gray-100 p-4"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        <h2 className="text-sm font-semibold text-gray-600 mb-2">Today's Summary</h2>
+        <h2 className="text-sm font-semibold text-gray-600 mb-2">
+          Today's Summary
+        </h2>
         <div className="grid grid-cols-3 gap-4">
           {(() => {
             const todaySummary = getDaySummary(currentDate);
             return (
               <>
                 <div className="text-center">
-                  <p className="text-2xl font-bold text-brand-orange">{todaySummary.meals}</p>
+                  <p className="text-2xl font-bold text-brand-orange">
+                    {todaySummary.meals}
+                  </p>
                   <p className="text-xs text-gray-500">Meals</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-2xl font-bold text-blue-500">{todaySummary.waterIntake}</p>
+                  <p className="text-2xl font-bold text-blue-500">
+                    {todaySummary.waterIntake}
+                  </p>
                   <p className="text-xs text-gray-500">oz Water</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-2xl font-bold text-green-500">{todaySummary.snacks}</p>
+                  <p className="text-2xl font-bold text-green-500">
+                    {todaySummary.snacks}
+                  </p>
                   <p className="text-xs text-gray-500">Snacks</p>
                 </div>
               </>
@@ -255,24 +327,26 @@ const TimelinePage: React.FC = () => {
         <div className="flex items-center justify-center py-8">
           <div className="flex items-center gap-3 text-gray-500">
             <Loader2 className="w-5 h-5 animate-spin" />
-            <span className="text-sm font-medium">Loading your timeline...</span>
+            <span className="text-sm font-medium">
+              Loading your timeline...
+            </span>
           </div>
         </div>
       )}
 
       {/* Timeline */}
       {!loading && (
-        <div
-          className="flex-1 px-4 space-y-4 overflow-y-auto timeline-container"
-        >
+        <div className="flex-1 px-4 space-y-4 overflow-y-auto timeline-container">
           {timelineData.length === 0 ? (
-            <motion.div 
+            <motion.div
               className="text-center py-12"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
             >
               <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
-              <h3 className="text-lg font-semibold text-gray-600 mb-2">No Timeline Data</h3>
+              <h3 className="text-lg font-semibold text-gray-600 mb-2">
+                No Timeline Data
+              </h3>
               <p className="text-sm text-gray-500 mb-4">
                 Start logging your meals and activities to see them here!
               </p>
@@ -304,17 +378,21 @@ const TimelinePage: React.FC = () => {
 
                   {/* Day's Entries */}
                   <div className="space-y-3 mb-6">
-                    {dayData.entries.map((entry: any, entryIndex: number) => (
-                      <TimelineEntry
-                        key={`${dayData.id}-${entryIndex}`}
-                        time={entry.time}
-                        type={entry.type}
-                        title={entry.title}
-                        content={entry.content}
-                        waterIntake={entry.waterIntake}
-                        onClick={() => handleTimelineEntryClick(entry, dayData.date)}
-                      />
-                    ))}
+                    {dayData.entries.map(
+                      (entry: TimelineEntryData, entryIndex: number) => (
+                        <TimelineEntry
+                          key={`${dayData.id}-${entryIndex}`}
+                          time={entry.time}
+                          type={entry.type}
+                          title={entry.title}
+                          content={entry.content}
+                          waterIntake={entry.waterIntake}
+                          onClick={() =>
+                            handleTimelineEntryClick(entry, dayData.date)
+                          }
+                        />
+                      )
+                    )}
                   </div>
                 </motion.div>
               ))}
@@ -332,7 +410,9 @@ const TimelinePage: React.FC = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
           >
-            <span className="text-green-800 text-sm font-medium">{saveSuccess}</span>
+            <span className="text-green-800 text-sm font-medium">
+              {saveSuccess}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -340,24 +420,38 @@ const TimelinePage: React.FC = () => {
       {/* Modals */}
       <AnimatePresence>
         {/* Meal Modals */}
-        {activeModal && ['breakfast', 'lunch', 'dinner'].includes(activeModal.type) && (
-          <QuickMealEntry
-            mealType={activeModal.type as 'breakfast' | 'lunch' | 'dinner'}
-            initialData={foodLog[activeModal.type as 'breakfast' | 'lunch' | 'dinner']}
-            onSave={(mealData) => handleMealSave(activeModal.type as 'breakfast' | 'lunch' | 'dinner', mealData)}
-            onClose={() => setActiveModal(null)}
-          />
-        )}
+        {activeModal &&
+          ['breakfast', 'lunch', 'dinner'].includes(activeModal.type) && (
+            <QuickMealEntry
+              mealType={activeModal.type as 'breakfast' | 'lunch' | 'dinner'}
+              initialData={
+                foodLog[activeModal.type as 'breakfast' | 'lunch' | 'dinner']
+              }
+              onSave={mealData =>
+                handleMealSave(
+                  activeModal.type as 'breakfast' | 'lunch' | 'dinner',
+                  mealData
+                )
+              }
+              onClose={handleModalClose}
+            />
+          )}
 
         {/* Snack Modals */}
-        {activeModal && activeModal.snackType && ['midMorningSnack', 'midDaySnack', 'nighttimeSnack'].includes(activeModal.snackType) && (
-          <QuickSnackEntry
-            snackType={activeModal.snackType}
-            initialData={foodLog[activeModal.snackType]}
-            onSave={(snackData) => handleSnackSave(activeModal.snackType!, snackData)}
-            onClose={() => setActiveModal(null)}
-          />
-        )}
+        {activeModal &&
+          activeModal.snackType &&
+          ['midMorningSnack', 'midDaySnack', 'nighttimeSnack'].includes(
+            activeModal.snackType
+          ) && (
+            <QuickSnackEntry
+              snackType={activeModal.snackType}
+              initialData={foodLog[activeModal.snackType]}
+              onSave={snackData =>
+                handleSnackSave(activeModal.snackType!, snackData)
+              }
+              onClose={handleModalClose}
+            />
+          )}
 
         {/* Health Metrics Modal */}
         {activeModal && activeModal.type === 'healthMetrics' && (
@@ -365,10 +459,10 @@ const TimelinePage: React.FC = () => {
             initialData={{
               bowelMovements: foodLog.bowelMovements || '',
               exercise: foodLog.exercise || '',
-              dailyWaterIntake: foodLog.dailyWaterIntake || ''
+              dailyWaterIntake: foodLog.dailyWaterIntake || '',
             }}
             onSave={handleHealthMetricsSave}
-            onClose={() => setActiveModal(null)}
+            onClose={handleModalClose}
           />
         )}
 
@@ -377,10 +471,10 @@ const TimelinePage: React.FC = () => {
           <QuickSleepEntry
             initialData={{
               sleepQuality: foodLog.sleepQuality || 0,
-              sleepHours: foodLog.sleepHours || ''
+              sleepHours: foodLog.sleepHours || '',
             }}
             onSave={handleSleepSave}
-            onClose={() => setActiveModal(null)}
+            onClose={handleModalClose}
           />
         )}
       </AnimatePresence>

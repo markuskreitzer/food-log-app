@@ -14,20 +14,19 @@ interface TimelineEntryProps {
   onClick?: () => void;
 }
 
-
 export const TimelineEntry: React.FC<TimelineEntryProps> = ({
   time,
   type,
   title,
   content,
   waterIntake = 0,
-  onClick
+  onClick,
 }) => {
   const { icon: Icon, iconClasses, containerClasses } = getEntryStyle(type);
 
   return (
-    <motion.div 
-      className="flex items-start gap-3 relative"
+    <motion.div
+      className="group flex items-start gap-3 relative"
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       whileHover={{ scale: 1.02 }}
@@ -35,7 +34,7 @@ export const TimelineEntry: React.FC<TimelineEntryProps> = ({
     >
       {/* Timeline Line */}
       <div className="absolute left-6 top-12 w-px h-full bg-gray-200 -z-10" />
-      
+
       {/* Icon */}
       <motion.div
         className={`${containerClasses} z-10`}
@@ -47,7 +46,7 @@ export const TimelineEntry: React.FC<TimelineEntryProps> = ({
 
       {/* Content */}
       <div className="flex-1 min-w-0">
-        <motion.div 
+        <motion.div
           className={`bg-white rounded-lg border border-gray-100 p-4 shadow-sm hover:shadow-md transition-shadow ${
             onClick ? 'cursor-pointer hover:border-blue-200' : ''
           }`}

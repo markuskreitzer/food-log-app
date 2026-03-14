@@ -1,6 +1,11 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+
+import {
+  DEFAULT_PREFERENCES,
+  preferencesService,
+  type UserPreferences,
+} from '../services/preferencesService';
 import { useAuth } from './useAuth';
-import { preferencesService, type UserPreferences, DEFAULT_PREFERENCES } from '../services/preferencesService';
 
 export function usePreferences() {
   const { user } = useAuth();
@@ -20,7 +25,7 @@ export function usePreferences() {
       try {
         const userId = user?.uid || ''; // Empty string for unauthenticated users
         const result = await preferencesService.getUserPreferences(userId);
-        
+
         if (result.success && result.data) {
           setPreferences(result.data);
         } else {
@@ -48,54 +53,63 @@ export function usePreferences() {
   }, [user]);
 
   // Update preferences
-  const updatePreferences = useCallback(async (updates: Partial<UserPreferences>): Promise<boolean> => {
-    setLoading(true);
-    setError(null);
+  const updatePreferences = useCallback(
+    async (updates: Partial<UserPreferences>): Promise<boolean> => {
+      setLoading(true);
+      setError(null);
 
-    try {
-      const userId = user?.uid || ''; // Empty string for unauthenticated users
-      const result = await preferencesService.updateUserPreferences(userId, updates);
-      
-      if (result.success && result.data) {
-        setPreferences(result.data);
-        return true;
-      } else {
-        setError(result.error || 'Failed to update preferences');
+      try {
+        const userId = user?.uid || ''; // Empty string for unauthenticated users
+        const result = await preferencesService.updateUserPreferences(
+          userId,
+          updates
+        );
+
+        if (result.success && result.data) {
+          setPreferences(result.data);
+          return true;
+        } else {
+          setError(result.error || 'Failed to update preferences');
+          return false;
+        }
+      } catch (err) {
+        setError('Failed to update preferences');
+        console.error('Error updating preferences:', err);
         return false;
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError('Failed to update preferences');
-      console.error('Error updating preferences:', err);
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [user]);
+    },
+    [user]
+  );
 
   // Specific update functions for convenience
-  const updateWaterPreferences = useCallback(async (
-    defaultAmount: number, 
-    dailyGoal: number
-  ): Promise<boolean> => {
-    return updatePreferences({
-      defaultWaterAmount: defaultAmount,
-      dailyWaterGoal: dailyGoal,
-    });
-  }, [updatePreferences]);
+  const updateWaterPreferences = useCallback(
+    async (defaultAmount: number, dailyGoal: number): Promise<boolean> => {
+      return updatePreferences({
+        defaultWaterAmount: defaultAmount,
+        dailyWaterGoal: dailyGoal,
+      });
+    },
+    [updatePreferences]
+  );
 
-  const updateTheme = useCallback(async (theme: UserPreferences['theme']): Promise<boolean> => {
-    return updatePreferences({ theme });
-  }, [updatePreferences]);
+  const updateTheme = useCallback(
+    async (theme: UserPreferences['theme']): Promise<boolean> => {
+      return updatePreferences({ theme });
+    },
+    [updatePreferences]
+  );
 
-  const updateNotificationSettings = useCallback(async (
-    enabled: boolean,
-    interval: number
-  ): Promise<boolean> => {
-    return updatePreferences({
-      enableWaterReminders: enabled,
-      waterReminderInterval: interval,
-    });
-  }, [updatePreferences]);
+  const updateNotificationSettings = useCallback(
+    async (enabled: boolean, interval: number): Promise<boolean> => {
+      return updatePreferences({
+        enableWaterReminders: enabled,
+        waterReminderInterval: interval,
+      });
+    },
+    [updatePreferences]
+  );
 
   // Initialize preferences for new users
   const initializePreferences = useCallback(async (): Promise<boolean> => {
@@ -105,7 +119,7 @@ export function usePreferences() {
     try {
       const userId = user?.uid || '';
       const result = await preferencesService.initializeUserPreferences(userId);
-      
+
       if (result.success && result.data) {
         setPreferences(result.data);
         return true;
@@ -137,22 +151,11 @@ export function usePreferences() {
     updateNotificationSettings,
     initializePreferences,
     clearError,
-    
-    // Convenience getters
-    get defaultWaterAmount() {
-      return preferences.defaultWaterAmount;
-    },
-    
-    get dailyWaterGoal() {
-      return preferences.dailyWaterGoal;
-    },
-    
-    get isMetric() {
-      return preferences.units === 'metric';
-    },
-    
-    get is24Hour() {
-      return preferences.timeFormat === '24h';
-    },
+
+    // Convenience values
+    defaultWaterAmount: preferences.defaultWaterAmount,
+    dailyWaterGoal: preferences.dailyWaterGoal,
+    isMetric: preferences.units === 'metric',
+    is24Hour: preferences.timeFormat === '24h',
   };
 }

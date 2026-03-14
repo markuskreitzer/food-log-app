@@ -1,29 +1,31 @@
-import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Save, Loader2, Activity, Trash2 } from 'lucide-react';
+import { Activity, Loader2, Save, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+
 import { TextAreaField } from '../ui';
 
 interface HealthMetricsData {
   bowelMovements: string;
   exercise: string;
+  dailyWaterIntake: string;
 }
 
 interface QuickHealthMetricsEntryProps {
   initialData?: HealthMetricsData;
   onSave: (data: HealthMetricsData) => Promise<void>;
   onClose: () => void;
-  loading?: boolean;
 }
 
-export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = ({
-  initialData,
-  onSave,
-  onClose,
-}) => {
-  const [healthData, setHealthData] = useState<HealthMetricsData>(initialData || {
-    bowelMovements: '',
-    exercise: ''
-  });
+export const QuickHealthMetricsEntry: React.FC<
+  QuickHealthMetricsEntryProps
+> = ({ initialData, onSave, onClose }) => {
+  const [healthData, setHealthData] = useState<HealthMetricsData>(
+    initialData || {
+      bowelMovements: '',
+      exercise: '',
+      dailyWaterIntake: '',
+    }
+  );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showClearConfirmation, setShowClearConfirmation] = useState(false);
@@ -45,16 +47,17 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
   };
 
   const handleClear = () => {
-    const clearedData = {
+    const clearedData: HealthMetricsData = {
       bowelMovements: '',
-      exercise: ''
+      exercise: '',
+      dailyWaterIntake: '',
     };
     setHealthData(clearedData);
     setShowClearConfirmation(false);
   };
 
-  const hasContent = Object.values(healthData).some(value => 
-    value && value.toString().trim() !== ''
+  const hasContent = Object.values(healthData).some(
+    value => value && value.toString().trim() !== ''
   );
 
   return (
@@ -69,7 +72,7 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
         initial={{ scale: 0.9, y: 20, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.9, y: 20, opacity: 0 }}
-        transition={{ type: "spring", duration: 0.3 }}
+        transition={{ type: 'spring', duration: 0.3 }}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
@@ -81,10 +84,12 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
               <h2 className="text-xl font-bold text-gray-900">
                 Health Metrics
               </h2>
-              <p className="text-sm text-gray-500">Track your daily health indicators</p>
+              <p className="text-sm text-gray-500">
+                Track your daily health indicators
+              </p>
             </div>
           </div>
-          
+
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
@@ -99,20 +104,26 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
             <TextAreaField
               label="💩 Bowel Movements"
               value={healthData.bowelMovements}
-              onChange={(value) => updateField('bowelMovements', value)}
+              onChange={value => updateField('bowelMovements', value)}
               placeholder="e.g., 1 - normal consistency"
               rows={2}
             />
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <TextAreaField
                 label="🏃 Exercise (minutes)"
                 value={healthData.exercise}
-                onChange={(value) => updateField('exercise', value)}
+                onChange={value => updateField('exercise', value)}
                 placeholder="e.g., 30 minutes walking"
                 rows={2}
               />
-              
+              <TextAreaField
+                label="💧 Daily Water Intake"
+                value={healthData.dailyWaterIntake}
+                onChange={value => updateField('dailyWaterIntake', value)}
+                placeholder="e.g., 64 oz"
+                rows={2}
+              />
             </div>
           </div>
         </div>
@@ -127,7 +138,7 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
             >
               Cancel
             </button>
-            
+
             {hasContent && (
               <button
                 onClick={() => setShowClearConfirmation(true)}
@@ -139,7 +150,7 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
               </button>
             )}
           </div>
-          
+
           <button
             onClick={handleSave}
             disabled={!hasContent || isSubmitting}
@@ -177,13 +188,16 @@ export const QuickHealthMetricsEntry: React.FC<QuickHealthMetricsEntryProps> = (
                 <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
                   <Trash2 className="w-5 h-5 text-red-600" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900">Clear All Data?</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Clear All Data?
+                </h3>
               </div>
-              
+
               <p className="text-gray-600 mb-6">
-                Are you sure you want to clear all health metrics data? This action cannot be undone.
+                Are you sure you want to clear all health metrics data? This
+                action cannot be undone.
               </p>
-              
+
               <div className="flex justify-end gap-3">
                 <button
                   onClick={() => setShowClearConfirmation(false)}

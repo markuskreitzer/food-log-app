@@ -19,17 +19,17 @@ export interface FoodLog {
   id?: string;
   userId?: string;
   date: string;
-  
+
   // Meals
   breakfast: MealData;
   lunch: MealData;
   dinner: MealData;
-  
+
   // Snacks
   midMorningSnack: SnackData;
   midDaySnack: SnackData;
   nighttimeSnack: SnackData;
-  
+
   // Health Metrics
   bowelMovements: string;
   exercise: string;
@@ -37,7 +37,7 @@ export interface FoodLog {
   sleepQuality: number;
   sleepHours: string;
   notes: string;
-  
+
   // Timestamps
   createdAt?: string;
   updatedAt?: string;
@@ -48,21 +48,6 @@ export interface User {
   email: string | null;
   displayName: string | null;
   photoURL: string | null;
-}
-
-// PDF Export Types
-export interface ExportOptions {
-  startDate: string;
-  endDate: string;
-  includeHealthMetrics: boolean;
-  includeNotes: boolean;
-}
-
-export interface ExportData {
-  logs: FoodLog[];
-  user: User;
-  options: ExportOptions;
-  generatedAt: string;
 }
 
 // Authentication Types
@@ -80,16 +65,21 @@ export interface ApiResponse<T> {
   message?: string;
 }
 
-// Form Validation Types
-export interface ValidationError {
-  field: string;
-  message: string;
-}
-
-export interface FormValidation {
-  isValid: boolean;
-  errors: ValidationError[];
-}
+// Health metric field type — shared by SleepSection, HealthMetricsSection, NotesSection
+export type HealthMetricField = keyof Omit<
+  FoodLog,
+  | 'id'
+  | 'userId'
+  | 'date'
+  | 'breakfast'
+  | 'lunch'
+  | 'dinner'
+  | 'midMorningSnack'
+  | 'midDaySnack'
+  | 'nighttimeSnack'
+  | 'createdAt'
+  | 'updatedAt'
+>;
 
 // Component Props Types
 export interface MealSectionProps {
@@ -100,7 +90,10 @@ export interface MealSectionProps {
 }
 
 export interface SnackSectionProps {
-  snackName: keyof Pick<FoodLog, 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack'>;
+  snackName: keyof Pick<
+    FoodLog,
+    'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack'
+  >;
   snackData: SnackData;
   displayName: string;
   onUpdate: (field: keyof SnackData, value: string) => void;

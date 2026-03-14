@@ -1,6 +1,6 @@
 /// <reference types="vitest" />
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -15,18 +15,18 @@ export default defineConfig({
         manualChunks: {
           vendor: ['react', 'react-dom'],
           firebase: ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-          ui: ['framer-motion', '@headlessui/react', 'lucide-react']
-        }
-      }
-    }
+          ui: ['framer-motion', 'lucide-react'],
+        },
+      },
+    },
   },
   server: {
     port: 5173,
-    open: true
+    open: true,
   },
   preview: {
     port: 4173,
-    open: true
+    open: true,
   },
   test: {
     globals: true,
@@ -34,4 +34,4 @@ export default defineConfig({
     setupFiles: './src/test-setup.ts',
     css: true,
   },
-})
+});

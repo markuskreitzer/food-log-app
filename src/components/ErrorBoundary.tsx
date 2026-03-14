@@ -30,7 +30,9 @@ class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="min-h-screen bg-red-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-lg p-6 max-w-2xl w-full">
-            <h2 className="text-2xl font-bold text-red-600 mb-4">Something went wrong</h2>
+            <h2 className="text-2xl font-bold text-red-600 mb-4">
+              Something went wrong
+            </h2>
             <div className="space-y-4">
               <div>
                 <h3 className="font-semibold text-gray-900">Error:</h3>
@@ -38,12 +40,14 @@ class ErrorBoundary extends Component<Props, State> {
                   {this.state.error?.message || 'Unknown error'}
                 </p>
               </div>
-              <div>
-                <h3 className="font-semibold text-gray-900">Stack:</h3>
-                <pre className="text-xs text-gray-600 bg-gray-100 p-2 rounded overflow-auto max-h-64">
-                  {this.state.error?.stack}
-                </pre>
-              </div>
+              {import.meta.env.DEV && (
+                <div>
+                  <h3 className="font-semibold text-gray-900">Stack:</h3>
+                  <pre className="text-xs text-gray-600 bg-gray-100 p-2 rounded overflow-auto max-h-64">
+                    {this.state.error?.stack}
+                  </pre>
+                </div>
+              )}
               <button
                 onClick={() => window.location.reload()}
                 className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"

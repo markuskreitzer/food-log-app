@@ -1,17 +1,18 @@
-import { 
-  signInWithEmailAndPassword,
+import {
   createUserWithEmailAndPassword,
-  signOut,
-  sendPasswordResetEmail,
-  updateProfile,
-  onAuthStateChanged,
-  signInWithPopup,
-  GoogleAuthProvider,
   FacebookAuthProvider,
-  type User as FirebaseUser
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  type User as FirebaseUser,
 } from 'firebase/auth';
-import { auth } from './firebase';
+
 import type { User } from '../types';
+import { auth } from './firebase';
 
 export class AuthService {
   private googleProvider = new GoogleAuthProvider();
@@ -44,15 +45,23 @@ export class AuthService {
   }
 
   // Sign up with email and password
-  async signUp(email: string, password: string, displayName?: string): Promise<User> {
+  async signUp(
+    email: string,
+    password: string,
+    displayName?: string
+  ): Promise<User> {
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
       const user = userCredential.user;
-      
+
       if (displayName) {
         await updateProfile(user, { displayName });
       }
-      
+
       return this.mapFirebaseUser(user);
     } catch (error) {
       throw this.handleAuthError(error);
@@ -62,7 +71,11 @@ export class AuthService {
   // Sign in with email and password
   async signIn(email: string, password: string): Promise<User> {
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const userCredential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
       return this.mapFirebaseUser(userCredential.user);
     } catch (error) {
       throw this.handleAuthError(error);
@@ -95,7 +108,7 @@ export class AuthService {
 
   // Listen to auth state changes
   onAuthStateChanged(callback: (user: User | null) => void): () => void {
-    return onAuthStateChanged(auth, (user) => {
+    return onAuthStateChanged(auth, user => {
       callback(user ? this.mapFirebaseUser(user) : null);
     });
   }
@@ -111,10 +124,15 @@ export class AuthService {
   }
 
   // Handle authentication errors
-  private handleAuthError(error: any): Error {
+  private handleAuthError(error: unknown): Error {
     let message = 'An authentication error occurred';
-    
-    switch (error.code) {
+
+    const code =
+      typeof error === 'object' && error !== null && 'code' in error
+        ? (error as { code: string }).code
+        : undefined;
+
+    switch (code) {
       case 'auth/user-not-found':
         message = 'No user found with this email address';
         break;
@@ -134,9 +152,10 @@ export class AuthService {
         message = 'Too many attempts. Please try again later';
         break;
       default:
-        message = error.message || message;
+        message =
+          (error instanceof Error ? error.message : undefined) || message;
     }
-    
+
     return new Error(message);
   }
 }

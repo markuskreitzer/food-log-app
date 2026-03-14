@@ -1,11 +1,12 @@
 // Authentication hooks
-export { useAuth, AuthProvider } from './useAuth';
+export { AuthProvider, useAuth } from './useAuth';
 
 // Data hooks
-export { useFoodLog } from './useFoodLog';
-export { useTimelineData } from './useTimelineData';
 export { useAnalytics } from './useAnalytics';
+export { useExport } from './useExport';
+export { useFoodLog } from './useFoodLog';
 export { usePreferences } from './usePreferences';
+export { useTimelineData } from './useTimelineData';
 
 // Utility hooks
 export { useDateNavigation } from './useDateNavigation';

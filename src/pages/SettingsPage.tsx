@@ -1,28 +1,24 @@
+import { motion } from 'framer-motion';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Bell,
+  Check,
+  Droplets,
+  Globe,
+  Loader2,
+  Palette,
+  Save,
+  Settings,
+} from 'lucide-react';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { 
-  ArrowLeft, 
-  Settings, 
-  Droplets, 
-  Bell, 
-  Palette, 
-  Globe, 
-  Save,
-  Loader2,
-  Check,
-  AlertCircle
-} from 'lucide-react';
+
 import { usePreferences } from '../hooks/usePreferences';
 
 const SettingsPage: React.FC = () => {
-  const { 
-    preferences, 
-    loading, 
-    error, 
-    updatePreferences,
-    clearError 
-  } = usePreferences();
+  const { preferences, loading, error, updatePreferences, clearError } =
+    usePreferences();
 
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -51,7 +47,10 @@ const SettingsPage: React.FC = () => {
     }
   };
 
-  const handleFieldChange = (field: keyof typeof preferences, value: any) => {
+  const handleFieldChange = (
+    field: keyof typeof preferences,
+    value: string | number | boolean
+  ) => {
     setLocalPrefs(prev => ({ ...prev, [field]: value }));
   };
 
@@ -62,14 +61,17 @@ const SettingsPage: React.FC = () => {
       <div className="flex flex-col min-h-screen bg-gray-50 pb-20">
         <div className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg">
           <div className="px-4 py-6 flex items-center gap-3">
-            <Link to="/profile" className="p-2 hover:bg-white/10 rounded-lg transition-colors">
+            <Link
+              to="/profile"
+              className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+            >
               <ArrowLeft className="w-5 h-5" />
             </Link>
             <Settings className="w-6 h-6" />
             <h1 className="text-xl font-bold">Settings</h1>
           </div>
         </div>
-        
+
         <div className="flex-1 flex items-center justify-center">
           <div className="flex items-center gap-3 text-gray-500">
             <Loader2 className="w-6 h-6 animate-spin" />
@@ -83,7 +85,7 @@ const SettingsPage: React.FC = () => {
   return (
     <div className="flex flex-col min-h-screen bg-gray-50 pb-20">
       {/* Header */}
-      <motion.div 
+      <motion.div
         className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg"
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -91,8 +93,8 @@ const SettingsPage: React.FC = () => {
       >
         <div className="px-4 py-6">
           <div className="flex items-center gap-3 mb-2">
-            <Link 
-              to="/profile" 
+            <Link
+              to="/profile"
               className="p-2 hover:bg-white/10 rounded-lg transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -108,7 +110,7 @@ const SettingsPage: React.FC = () => {
 
       {/* Success/Error Messages */}
       {(successMessage || error) && (
-        <motion.div 
+        <motion.div
           className="mx-4 mt-4"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -116,7 +118,9 @@ const SettingsPage: React.FC = () => {
           {successMessage && (
             <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-center gap-3">
               <Check className="w-5 h-5 text-green-600" />
-              <span className="text-green-800 font-medium">{successMessage}</span>
+              <span className="text-green-800 font-medium">
+                {successMessage}
+              </span>
             </div>
           )}
           {error && (
@@ -130,7 +134,7 @@ const SettingsPage: React.FC = () => {
 
       <div className="flex-1 p-4 space-y-6">
         {/* Water Preferences */}
-        <motion.div 
+        <motion.div
           className="bg-white rounded-xl p-6 shadow-sm border border-gray-100"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -141,11 +145,15 @@ const SettingsPage: React.FC = () => {
               <Droplets className="w-5 h-5 text-blue-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Water Tracking</h2>
-              <p className="text-sm text-gray-500">Set your water intake goals and defaults</p>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Water Tracking
+              </h2>
+              <p className="text-sm text-gray-500">
+                Set your water intake goals and defaults
+              </p>
             </div>
           </div>
-          
+
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -156,13 +164,20 @@ const SettingsPage: React.FC = () => {
                 min="1"
                 max="64"
                 value={localPrefs.defaultWaterAmount}
-                onChange={(e) => handleFieldChange('defaultWaterAmount', parseInt(e.target.value) || 32)}
+                onChange={e =>
+                  handleFieldChange(
+                    'defaultWaterAmount',
+                    parseInt(e.target.value) || 32
+                  )
+                }
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="32"
               />
-              <p className="text-xs text-gray-500 mt-1">Default amount when logging water</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Default amount when logging water
+              </p>
             </div>
-            
+
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Daily Water Goal (oz)
@@ -172,17 +187,24 @@ const SettingsPage: React.FC = () => {
                 min="32"
                 max="256"
                 value={localPrefs.dailyWaterGoal}
-                onChange={(e) => handleFieldChange('dailyWaterGoal', parseInt(e.target.value) || 128)}
+                onChange={e =>
+                  handleFieldChange(
+                    'dailyWaterGoal',
+                    parseInt(e.target.value) || 128
+                  )
+                }
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="128"
               />
-              <p className="text-xs text-gray-500 mt-1">Your daily hydration target</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Your daily hydration target
+              </p>
             </div>
           </div>
         </motion.div>
 
         {/* Notification Preferences */}
-        <motion.div 
+        <motion.div
           className="bg-white rounded-xl p-6 shadow-sm border border-gray-100"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -193,31 +215,48 @@ const SettingsPage: React.FC = () => {
               <Bell className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-gray-900">Notifications</h2>
-              <p className="text-sm text-gray-500">Configure reminders and alerts</p>
+              <h2 className="text-lg font-semibold text-gray-900">
+                Notifications
+              </h2>
+              <p className="text-sm text-gray-500">
+                Configure reminders and alerts
+              </p>
             </div>
           </div>
-          
+
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <label className="text-sm font-medium text-gray-700">Water Reminders</label>
-                <p className="text-xs text-gray-500">Get reminded to drink water</p>
+                <label className="text-sm font-medium text-gray-700">
+                  Water Reminders
+                </label>
+                <p className="text-xs text-gray-500">
+                  Get reminded to drink water
+                </p>
               </div>
               <button
-                onClick={() => handleFieldChange('enableWaterReminders', !localPrefs.enableWaterReminders)}
+                onClick={() =>
+                  handleFieldChange(
+                    'enableWaterReminders',
+                    !localPrefs.enableWaterReminders
+                  )
+                }
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  localPrefs.enableWaterReminders ? 'bg-blue-600' : 'bg-gray-200'
+                  localPrefs.enableWaterReminders
+                    ? 'bg-blue-600'
+                    : 'bg-gray-200'
                 }`}
               >
                 <span
                   className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    localPrefs.enableWaterReminders ? 'translate-x-6' : 'translate-x-1'
+                    localPrefs.enableWaterReminders
+                      ? 'translate-x-6'
+                      : 'translate-x-1'
                   }`}
                 />
               </button>
             </div>
-            
+
             {localPrefs.enableWaterReminders && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
@@ -229,7 +268,12 @@ const SettingsPage: React.FC = () => {
                 </label>
                 <select
                   value={localPrefs.waterReminderInterval}
-                  onChange={(e) => handleFieldChange('waterReminderInterval', parseInt(e.target.value))}
+                  onChange={e =>
+                    handleFieldChange(
+                      'waterReminderInterval',
+                      parseInt(e.target.value)
+                    )
+                  }
                   className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
                   <option value={30}>Every 30 minutes</option>
@@ -243,7 +287,7 @@ const SettingsPage: React.FC = () => {
         </motion.div>
 
         {/* Display Preferences */}
-        <motion.div 
+        <motion.div
           className="bg-white rounded-xl p-6 shadow-sm border border-gray-100"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -255,19 +299,25 @@ const SettingsPage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Display</h2>
-              <p className="text-sm text-gray-500">Theme and appearance settings</p>
+              <p className="text-sm text-gray-500">
+                Theme and appearance settings
+              </p>
             </div>
           </div>
-          
+
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-3">Theme</label>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                Theme
+              </label>
               <div className="grid grid-cols-3 gap-3">
-                {([
-                  { value: 'light', label: 'Light', icon: '☀️' },
-                  { value: 'dark', label: 'Dark', icon: '🌙' },
-                  { value: 'auto', label: 'Auto', icon: '⚡' },
-                ] as const).map((theme) => (
+                {(
+                  [
+                    { value: 'light', label: 'Light', icon: '☀️' },
+                    { value: 'dark', label: 'Dark', icon: '🌙' },
+                    { value: 'auto', label: 'Auto', icon: '⚡' },
+                  ] as const
+                ).map(theme => (
                   <button
                     key={theme.value}
                     onClick={() => handleFieldChange('theme', theme.value)}
@@ -285,15 +335,21 @@ const SettingsPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-3">Time Format</label>
+              <label className="block text-sm font-medium text-gray-700 mb-3">
+                Time Format
+              </label>
               <div className="grid grid-cols-2 gap-3">
-                {([
-                  { value: '12h', label: '12 Hour (2:30 PM)' },
-                  { value: '24h', label: '24 Hour (14:30)' },
-                ] as const).map((format) => (
+                {(
+                  [
+                    { value: '12h', label: '12 Hour (2:30 PM)' },
+                    { value: '24h', label: '24 Hour (14:30)' },
+                  ] as const
+                ).map(format => (
                   <button
                     key={format.value}
-                    onClick={() => handleFieldChange('timeFormat', format.value)}
+                    onClick={() =>
+                      handleFieldChange('timeFormat', format.value)
+                    }
                     className={`p-3 border-2 rounded-lg text-center transition-all ${
                       localPrefs.timeFormat === format.value
                         ? 'border-purple-500 bg-purple-50 text-purple-700'
@@ -309,7 +365,7 @@ const SettingsPage: React.FC = () => {
         </motion.div>
 
         {/* Regional Preferences */}
-        <motion.div 
+        <motion.div
           className="bg-white rounded-xl p-6 shadow-sm border border-gray-100"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -321,17 +377,23 @@ const SettingsPage: React.FC = () => {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-gray-900">Regional</h2>
-              <p className="text-sm text-gray-500">Units and regional preferences</p>
+              <p className="text-sm text-gray-500">
+                Units and regional preferences
+              </p>
             </div>
           </div>
-          
+
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">Units</label>
+            <label className="block text-sm font-medium text-gray-700 mb-3">
+              Units
+            </label>
             <div className="grid grid-cols-2 gap-3">
-              {([
-                { value: 'imperial', label: 'Imperial (oz, lbs)' },
-                { value: 'metric', label: 'Metric (ml, kg)' },
-              ] as const).map((unit) => (
+              {(
+                [
+                  { value: 'imperial', label: 'Imperial (oz, lbs)' },
+                  { value: 'metric', label: 'Metric (ml, kg)' },
+                ] as const
+              ).map(unit => (
                 <button
                   key={unit.value}
                   onClick={() => handleFieldChange('units', unit.value)}
@@ -351,7 +413,7 @@ const SettingsPage: React.FC = () => {
 
       {/* Save Button */}
       {hasChanges && (
-        <motion.div 
+        <motion.div
           className="sticky bottom-20 mx-4 mb-4"
           initial={{ opacity: 0, y: 50 }}
           animate={{ opacity: 1, y: 0 }}

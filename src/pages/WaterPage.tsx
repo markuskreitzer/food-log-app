@@ -1,36 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Droplets, 
-  Plus, 
-  Minus, 
-  Target,
-  Clock
-} from 'lucide-react';
 import { format } from 'date-fns';
-import { usePreferences } from '../hooks/usePreferences';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Clock, Droplets, Minus, Plus, Target } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+
 import { useDateNavigation, useFoodLog } from '../hooks';
+import { usePreferences } from '../hooks/usePreferences';
+import { parseOz } from '../utils/water';
 
 const WaterPage: React.FC = () => {
-  const { preferences, defaultWaterAmount, dailyWaterGoal } = usePreferences();
+  const { defaultWaterAmount, dailyWaterGoal } = usePreferences();
   const { currentDate } = useDateNavigation();
   const { foodLog, updateHealthMetric } = useFoodLog(currentDate);
-  
+
   const [customAmount, setCustomAmount] = useState(defaultWaterAmount);
-  const [recentEntries, setRecentEntries] = useState([
-    { time: '2:30 PM', amount: 16, id: '1' },
-    { time: '12:15 PM', amount: 32, id: '2' },
-    { time: '9:00 AM', amount: 16, id: '3' },
-  ]);
+  const [recentEntries, setRecentEntries] = useState<
+    { time: string; amount: number; id: string }[]
+  >([]);
 
   // Parse current daily water intake from stored food log
-  const parseWaterIntake = (waterStr: string): number => {
-    if (!waterStr) return 0;
-    const match = waterStr.match(/(\d+)/);
-    return match ? parseInt(match[1], 10) : 0;
-  };
-
-  const dailyIntake = parseWaterIntake(foodLog.dailyWaterIntake);
+  const dailyIntake = parseOz(foodLog.dailyWaterIntake);
 
   // Update custom amount when preferences load
   useEffect(() => {
@@ -45,10 +33,10 @@ const WaterPage: React.FC = () => {
       amount,
       time: format(new Date(), 'h:mm a'),
     };
-    
+
     // Update local UI state
     setRecentEntries(prev => [newEntry, ...prev]);
-    
+
     // Save to persistent storage - add to existing daily intake
     const newTotalIntake = dailyIntake + amount;
     updateHealthMetric('dailyWaterIntake', `${newTotalIntake} oz`);
@@ -60,12 +48,15 @@ const WaterPage: React.FC = () => {
     }
   };
 
-  const progressPercentage = Math.min((dailyIntake / dailyWaterGoal) * 100, 100);
+  const progressPercentage = Math.min(
+    (dailyIntake / dailyWaterGoal) * 100,
+    100
+  );
 
   return (
     <div className="flex flex-col min-h-screen bg-gradient-to-b from-cyan-50 to-blue-50 pb-20">
       {/* Header */}
-      <motion.div 
+      <motion.div
         className="bg-gradient-to-r from-cyan-500 to-blue-500 text-white shadow-lg"
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -83,7 +74,7 @@ const WaterPage: React.FC = () => {
       </motion.div>
 
       {/* Progress Section */}
-      <motion.div 
+      <motion.div
         className="mx-4 mt-4 bg-white rounded-2xl p-6 shadow-sm border border-gray-100"
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -93,7 +84,10 @@ const WaterPage: React.FC = () => {
         <div className="flex items-center justify-center mb-4">
           <div className="relative w-32 h-32">
             {/* Background circle */}
-            <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
+            <svg
+              className="w-32 h-32 transform -rotate-90"
+              viewBox="0 0 100 100"
+            >
               <circle
                 cx="50"
                 cy="50"
@@ -113,8 +107,11 @@ const WaterPage: React.FC = () => {
                 strokeDasharray={`${2 * Math.PI * 45}`}
                 strokeDashoffset={`${2 * Math.PI * 45 * (1 - progressPercentage / 100)}`}
                 initial={{ strokeDashoffset: 2 * Math.PI * 45 }}
-                animate={{ strokeDashoffset: 2 * Math.PI * 45 * (1 - progressPercentage / 100) }}
-                transition={{ duration: 1, ease: "easeOut" }}
+                animate={{
+                  strokeDashoffset:
+                    2 * Math.PI * 45 * (1 - progressPercentage / 100),
+                }}
+                transition={{ duration: 1, ease: 'easeOut' }}
               />
               <defs>
                 <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -123,14 +120,14 @@ const WaterPage: React.FC = () => {
                 </linearGradient>
               </defs>
             </svg>
-            
+
             {/* Center text */}
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <motion.p 
+              <motion.p
                 className="text-2xl font-bold text-gray-900"
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
-                transition={{ delay: 0.5, type: "spring" }}
+                transition={{ delay: 0.5, type: 'spring' }}
               >
                 {dailyIntake}
               </motion.p>
@@ -154,17 +151,17 @@ const WaterPage: React.FC = () => {
       </motion.div>
 
       {/* Quick Add Section */}
-      <motion.div 
+      <motion.div
         className="mx-4 mt-4 bg-white rounded-2xl p-6 shadow-sm border border-gray-100"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
       >
         <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Add</h2>
-        
+
         {/* Preset Buttons */}
         <div className="grid grid-cols-2 gap-3 mb-4">
-          {presetAmounts.map((amount) => (
+          {presetAmounts.map(amount => (
             <motion.button
               key={amount}
               onClick={() => handleQuickAdd(amount)}
@@ -180,8 +177,10 @@ const WaterPage: React.FC = () => {
 
         {/* Custom Amount */}
         <div className="bg-gray-50 rounded-xl p-4">
-          <p className="text-sm font-medium text-gray-700 mb-3">Custom Amount</p>
-          
+          <p className="text-sm font-medium text-gray-700 mb-3">
+            Custom Amount
+          </p>
+
           <div className="flex items-center gap-3 mb-3">
             <motion.button
               onClick={() => setCustomAmount(prev => Math.max(1, prev - 1))}
@@ -190,17 +189,19 @@ const WaterPage: React.FC = () => {
             >
               <Minus className="w-4 h-4 text-gray-600" />
             </motion.button>
-            
+
             <div className="flex-1 text-center">
               <input
                 type="number"
                 value={customAmount}
-                onChange={(e) => setCustomAmount(Math.max(1, parseInt(e.target.value) || 1))}
+                onChange={e =>
+                  setCustomAmount(Math.max(1, parseInt(e.target.value) || 1))
+                }
                 className="w-20 text-center text-lg font-semibold bg-transparent border-none outline-none"
               />
               <span className="text-sm text-gray-500 ml-1">oz</span>
             </div>
-            
+
             <motion.button
               onClick={() => setCustomAmount(prev => prev + 1)}
               className="w-10 h-10 rounded-full bg-white shadow-md flex items-center justify-center"
@@ -209,7 +210,7 @@ const WaterPage: React.FC = () => {
               <Plus className="w-4 h-4 text-gray-600" />
             </motion.button>
           </div>
-          
+
           <motion.button
             onClick={handleCustomAdd}
             className="w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-lg py-3 font-semibold shadow-md"
@@ -222,16 +223,18 @@ const WaterPage: React.FC = () => {
       </motion.div>
 
       {/* Recent Entries */}
-      <motion.div 
+      <motion.div
         className="mx-4 mt-4 bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-4"
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.3 }}
       >
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">Today's Entries</h2>
-        
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">
+          Today's Entries
+        </h2>
+
         <AnimatePresence mode="popLayout">
-          {recentEntries.map((entry) => (
+          {recentEntries.map(entry => (
             <motion.div
               key={entry.id}
               initial={{ opacity: 0, x: -20 }}

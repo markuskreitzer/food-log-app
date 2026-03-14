@@ -1,5 +1,6 @@
-import { format, parseISO, isValid } from 'date-fns';
-import type { FoodLog, ValidationError, FormValidation } from '../types';
+import { format, parseISO } from 'date-fns';
+
+import type { FoodLog } from '../types';
 
 // Date utilities
 export const formatDate = (date: Date | string): string => {
@@ -9,15 +10,6 @@ export const formatDate = (date: Date | string): string => {
 
 export const getDateKey = (date: Date): string => {
   return format(date, 'yyyy-MM-dd');
-};
-
-export const parseDate = (dateString: string): Date | null => {
-  try {
-    const parsed = parseISO(dateString);
-    return isValid(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
 };
 
 // Food Log utilities
@@ -31,7 +23,7 @@ export const createEmptyFoodLog = (date: Date): FoodLog => ({
     fats: '',
     candySweets: '',
     waterIntake: '',
-    otherDrinks: ''
+    otherDrinks: '',
   },
   lunch: {
     time: '',
@@ -41,7 +33,7 @@ export const createEmptyFoodLog = (date: Date): FoodLog => ({
     fats: '',
     candySweets: '',
     waterIntake: '',
-    otherDrinks: ''
+    otherDrinks: '',
   },
   dinner: {
     time: '',
@@ -51,71 +43,32 @@ export const createEmptyFoodLog = (date: Date): FoodLog => ({
     fats: '',
     candySweets: '',
     waterIntake: '',
-    otherDrinks: ''
+    otherDrinks: '',
   },
   midMorningSnack: {
     time: '',
-    snack: ''
+    snack: '',
   },
   midDaySnack: {
     time: '',
-    snack: ''
+    snack: '',
   },
   nighttimeSnack: {
     time: '',
-    snack: ''
+    snack: '',
   },
   bowelMovements: '',
   exercise: '',
   dailyWaterIntake: '',
-  sleepQuality: 3,
+  sleepQuality: 0,
   sleepHours: '',
   notes: '',
   createdAt: new Date().toISOString(),
-  updatedAt: new Date().toISOString()
+  updatedAt: new Date().toISOString(),
 });
 
 // Validation utilities
-export const validateFoodLog = (log: FoodLog): FormValidation => {
-  const errors: ValidationError[] = [];
-
-  // Validate sleep quality
-  if (log.sleepQuality < 1 || log.sleepQuality > 5) {
-    errors.push({
-      field: 'sleepQuality',
-      message: 'Sleep quality must be between 1 and 5'
-    });
-  }
-
-  // Validate exercise (if provided)
-  if (log.exercise && isNaN(Number(log.exercise))) {
-    errors.push({
-      field: 'exercise',
-      message: 'Exercise must be a number'
-    });
-  }
-
-  // Validate water intake (if provided)
-  if (log.dailyWaterIntake && isNaN(Number(log.dailyWaterIntake))) {
-    errors.push({
-      field: 'dailyWaterIntake',
-      message: 'Water intake must be a number'
-    });
-  }
-
-  // Validate sleep hours (if provided)
-  if (log.sleepHours && isNaN(Number(log.sleepHours))) {
-    errors.push({
-      field: 'sleepHours',
-      message: 'Sleep hours must be a number'
-    });
-  }
-
-  return {
-    isValid: errors.length === 0,
-    errors
-  };
-};
+// Note: validation logic was moved to `src/schemas/foodLogSchema.ts`.
 
 // Local Storage utilities
 export const getLocalStorageKey = (date: Date): string => {
@@ -144,24 +97,23 @@ export const loadFromLocalStorage = (date: Date): FoodLog | null => {
   return null;
 };
 
-// Error handling utilities
-export const handleError = (error: unknown): string => {
-  if (error instanceof Error) {
-    return error.message;
-  }
-  return 'An unexpected error occurred';
-};
-
 // Debounce utility for auto-save
 export const debounce = <T extends (...args: any[]) => void>(
   func: T,
   waitFor: number
-): T => {
+): T & { cancel: () => void } => {
   let timeout: ReturnType<typeof setTimeout> | null = null;
-  return ((...args: any[]) => {
+  const debounced = ((...args: any[]) => {
     if (timeout !== null) {
       clearTimeout(timeout);
     }
     timeout = setTimeout(() => func(...args), waitFor);
-  }) as T;
+  }) as T & { cancel: () => void };
+  debounced.cancel = () => {
+    if (timeout !== null) {
+      clearTimeout(timeout);
+      timeout = null;
+    }
+  };
+  return debounced;
 };

@@ -1,15 +1,15 @@
-import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, Save, Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Save, Trash2, X } from 'lucide-react';
+import React, { useState } from 'react';
+
 import type { SnackData } from '../../types';
-import { TimeInput, TextAreaField } from '../ui';
+import { TextAreaField, TimeInput } from '../ui';
 
 interface QuickSnackEntryProps {
   snackType: 'midMorningSnack' | 'midDaySnack' | 'nighttimeSnack';
   initialData?: SnackData;
   onSave: (snackData: SnackData) => Promise<void>;
   onClose: () => void;
-  loading?: boolean;
 }
 
 export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
@@ -18,28 +18,30 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
   onSave,
   onClose,
 }) => {
-  const [snackData, setSnackData] = useState<SnackData>(initialData || {
-    time: new Date().toLocaleTimeString('en-US', { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      hour12: true 
-    }),
-    snack: ''
-  });
+  const [snackData, setSnackData] = useState<SnackData>(
+    initialData || {
+      time: new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }),
+      snack: '',
+    }
+  );
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showClearConfirmation, setShowClearConfirmation] = useState(false);
 
   const snackDisplayNames = {
     midMorningSnack: 'Mid-Morning Snack',
-    midDaySnack: 'Afternoon Snack', 
-    nighttimeSnack: 'Evening Snack'
+    midDaySnack: 'Afternoon Snack',
+    nighttimeSnack: 'Evening Snack',
   };
 
   const snackEmojis = {
     midMorningSnack: '🌅',
     midDaySnack: '☀️',
-    nighttimeSnack: '🌙'
+    nighttimeSnack: '🌙',
   };
 
   const handleSave = async () => {
@@ -60,12 +62,12 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
 
   const handleClear = () => {
     const clearedData = {
-      time: new Date().toLocaleTimeString('en-US', { 
-        hour: '2-digit', 
+      time: new Date().toLocaleTimeString('en-US', {
+        hour: '2-digit',
         minute: '2-digit',
-        hour12: true 
+        hour12: true,
       }),
-      snack: ''
+      snack: '',
     };
     setSnackData(clearedData);
     setShowClearConfirmation(false);
@@ -85,7 +87,7 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
         initial={{ scale: 0.9, y: 20, opacity: 0 }}
         animate={{ scale: 1, y: 0, opacity: 1 }}
         exit={{ scale: 0.9, y: 20, opacity: 0 }}
-        transition={{ type: "spring", duration: 0.3 }}
+        transition={{ type: 'spring', duration: 0.3 }}
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
@@ -100,7 +102,7 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
               <p className="text-sm text-gray-500">Add your snack details</p>
             </div>
           </div>
-          
+
           <button
             onClick={onClose}
             className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors"
@@ -115,13 +117,13 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
             <TimeInput
               label="Time"
               value={snackData.time}
-              onChange={(value) => updateField('time', value)}
+              onChange={value => updateField('time', value)}
             />
-            
+
             <TextAreaField
               label="🍎 What did you snack on?"
               value={snackData.snack}
-              onChange={(value) => updateField('snack', value)}
+              onChange={value => updateField('snack', value)}
               placeholder="e.g., apple with peanut butter, trail mix, yogurt..."
               rows={3}
             />
@@ -138,7 +140,7 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
             >
               Cancel
             </button>
-            
+
             {hasContent && (
               <button
                 onClick={() => setShowClearConfirmation(true)}
@@ -150,7 +152,7 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
               </button>
             )}
           </div>
-          
+
           <button
             onClick={handleSave}
             disabled={!hasContent || isSubmitting}
@@ -188,13 +190,17 @@ export const QuickSnackEntry: React.FC<QuickSnackEntryProps> = ({
                 <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
                   <Trash2 className="w-5 h-5 text-red-600" />
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900">Clear All Data?</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  Clear All Data?
+                </h3>
               </div>
-              
+
               <p className="text-gray-600 mb-6">
-                Are you sure you want to clear all {snackDisplayNames[snackType].toLowerCase()} data? This action cannot be undone.
+                Are you sure you want to clear all{' '}
+                {snackDisplayNames[snackType].toLowerCase()} data? This action
+                cannot be undone.
               </p>
-              
+
               <div className="flex justify-end gap-3">
                 <button
                   onClick={() => setShowClearConfirmation(false)}

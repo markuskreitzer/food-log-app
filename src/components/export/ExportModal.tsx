@@ -1,17 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  X, 
-  FileText, 
-  Download, 
-  FileIcon, 
-  CheckCircle, 
+import { format as formatDate, isValid, parseISO } from 'date-fns';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
   AlertCircle,
-  Loader2
+  CheckCircle,
+  Download,
+  FileIcon,
+  FileText,
+  Loader2,
+  X,
 } from 'lucide-react';
-import { format as formatDate, parseISO, isValid } from 'date-fns';
-import { useExport, type DatePreset } from '../../hooks/useExport';
+import React, { useEffect, useState } from 'react';
+
 import { useAuth } from '../../hooks/useAuth';
+import { type DatePreset, useExport } from '../../hooks/useExport';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -24,16 +25,16 @@ const ExportModal: React.FC<ExportModalProps> = ({
   isOpen,
   onClose,
   initialFormat = 'pdf',
-  initialPreset = 'thisWeek'
+  initialPreset = 'thisWeek',
 }) => {
   const { user } = useAuth();
-  const { 
-    exportData, 
-    isExporting, 
-    error, 
-    exportProgress, 
+  const {
+    exportData,
+    isExporting,
+    error,
+    exportProgress,
     clearError,
-    checkDataAvailability 
+    checkDataAvailability,
   } = useExport({ userId: user?.uid });
 
   const [format, setFormat] = useState<'pdf' | 'text' | 'json'>(initialFormat);
@@ -42,7 +43,11 @@ const ExportModal: React.FC<ExportModalProps> = ({
   const [customEndDate, setCustomEndDate] = useState('');
   const [includeHealthMetrics, setIncludeHealthMetrics] = useState(true);
   const [customTitle, setCustomTitle] = useState('');
-  const [dataAvailability, setDataAvailability] = useState<{ hasData: boolean; count: number; dateRange: any } | null>(null);
+  const [dataAvailability, setDataAvailability] = useState<{
+    hasData: boolean;
+    count: number;
+    dateRange: { start: string; end: string } | null;
+  } | null>(null);
   const [isCheckingData, setIsCheckingData] = useState(false);
 
   // Check data availability when date range changes
@@ -51,7 +56,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
       setIsCheckingData(true);
       try {
         const result = await checkDataAvailability(
-          datePreset, 
+          datePreset,
           datePreset === 'custom' ? customStartDate : undefined,
           datePreset === 'custom' ? customEndDate : undefined
         );
@@ -67,7 +72,13 @@ const ExportModal: React.FC<ExportModalProps> = ({
     if (isOpen) {
       checkData();
     }
-  }, [datePreset, customStartDate, customEndDate, isOpen, checkDataAvailability]);
+  }, [
+    datePreset,
+    customStartDate,
+    customEndDate,
+    isOpen,
+    checkDataAvailability,
+  ]);
 
   // Reset form when modal opens
   useEffect(() => {
@@ -81,7 +92,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
 
   const handleExport = async () => {
     clearError();
-    
+
     try {
       const result = await exportData({
         format,
@@ -90,7 +101,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
         customEndDate: datePreset === 'custom' ? customEndDate : undefined,
         includeHealthMetrics,
         title: customTitle || undefined,
-        autoDownload: true
+        autoDownload: true,
       });
 
       if (result.success) {
@@ -106,28 +117,46 @@ const ExportModal: React.FC<ExportModalProps> = ({
 
   const isFormValid = () => {
     if (datePreset === 'custom') {
-      return customStartDate && customEndDate && 
-             isValid(parseISO(customStartDate)) && 
-             isValid(parseISO(customEndDate)) &&
-             customStartDate <= customEndDate;
+      return (
+        customStartDate &&
+        customEndDate &&
+        isValid(parseISO(customStartDate)) &&
+        isValid(parseISO(customEndDate)) &&
+        customStartDate <= customEndDate
+      );
     }
     return true;
   };
 
   const getDateRangeDisplay = () => {
     if (!dataAvailability?.dateRange) return '';
-    
+
     const { start, end } = dataAvailability.dateRange;
     const startDate = formatDate(parseISO(start), 'MMM d, yyyy');
     const endDate = formatDate(parseISO(end), 'MMM d, yyyy');
-    
+
     return startDate === endDate ? startDate : `${startDate} - ${endDate}`;
   };
 
   const formatOptions = [
-    { value: 'pdf', label: 'PDF Document', icon: FileText, description: 'Professional format for healthcare providers' },
-    { value: 'text', label: 'Text File', icon: FileIcon, description: 'Simple text format for viewing and editing' },
-    { value: 'json', label: 'JSON Data', icon: FileIcon, description: 'Raw data format for analysis tools' }
+    {
+      value: 'pdf',
+      label: 'PDF Document',
+      icon: FileText,
+      description: 'Professional format for healthcare providers',
+    },
+    {
+      value: 'text',
+      label: 'Text File',
+      icon: FileIcon,
+      description: 'Simple text format for viewing and editing',
+    },
+    {
+      value: 'json',
+      label: 'JSON Data',
+      icon: FileIcon,
+      description: 'Raw data format for analysis tools',
+    },
   ] as const;
 
   const datePresetOptions = [
@@ -137,7 +166,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
     { value: 'lastWeek', label: 'Last Week' },
     { value: 'thisMonth', label: 'This Month' },
     { value: 'lastMonth', label: 'Last Month' },
-    { value: 'custom', label: 'Custom Range' }
+    { value: 'custom', label: 'Custom Range' },
   ] as const;
 
   return (
@@ -155,7 +184,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
             initial={{ scale: 0.9, y: 20, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             exit={{ scale: 0.9, y: 20, opacity: 0 }}
-            onClick={(e) => e.stopPropagation()}
+            onClick={e => e.stopPropagation()}
           >
             {/* Header */}
             <div className="sticky top-0 bg-white z-10 flex items-center justify-between p-6 border-b border-gray-100 rounded-t-2xl">
@@ -164,8 +193,12 @@ const ExportModal: React.FC<ExportModalProps> = ({
                   <Download className="w-5 h-5 text-white" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-gray-900">Export Data</h2>
-                  <p className="text-sm text-gray-500">Download your food logs</p>
+                  <h2 className="text-xl font-bold text-gray-900">
+                    Export Data
+                  </h2>
+                  <p className="text-sm text-gray-500">
+                    Download your food logs
+                  </p>
                 </div>
               </div>
               <button
@@ -184,7 +217,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
                   Export Format
                 </label>
                 <div className="space-y-2">
-                  {formatOptions.map((option) => (
+                  {formatOptions.map(option => (
                     <motion.button
                       key={option.value}
                       onClick={() => setFormat(option.value)}
@@ -201,7 +234,9 @@ const ExportModal: React.FC<ExportModalProps> = ({
                         <option.icon className="w-5 h-5" />
                         <div>
                           <div className="font-medium">{option.label}</div>
-                          <div className="text-xs opacity-70">{option.description}</div>
+                          <div className="text-xs opacity-70">
+                            {option.description}
+                          </div>
                         </div>
                       </div>
                     </motion.button>
@@ -215,7 +250,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
                   Date Range
                 </label>
                 <div className="grid grid-cols-2 gap-2 mb-3">
-                  {datePresetOptions.map((option) => (
+                  {datePresetOptions.map(option => (
                     <button
                       key={option.value}
                       onClick={() => setDatePreset(option.value)}
@@ -240,21 +275,25 @@ const ExportModal: React.FC<ExportModalProps> = ({
                     exit={{ opacity: 0, height: 0 }}
                   >
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Start Date</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                        Start Date
+                      </label>
                       <input
                         type="date"
                         value={customStartDate}
-                        onChange={(e) => setCustomStartDate(e.target.value)}
+                        onChange={e => setCustomStartDate(e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                         disabled={isExporting}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">End Date</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">
+                        End Date
+                      </label>
                       <input
                         type="date"
                         value={customEndDate}
-                        onChange={(e) => setCustomEndDate(e.target.value)}
+                        onChange={e => setCustomEndDate(e.target.value)}
                         className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                         disabled={isExporting}
                       />
@@ -267,37 +306,50 @@ const ExportModal: React.FC<ExportModalProps> = ({
               {isCheckingData ? (
                 <div className="bg-gray-50 rounded-lg p-3 flex items-center gap-3">
                   <Loader2 className="w-4 h-4 animate-spin text-gray-500" />
-                  <span className="text-sm text-gray-600">Checking data availability...</span>
+                  <span className="text-sm text-gray-600">
+                    Checking data availability...
+                  </span>
                 </div>
-              ) : dataAvailability && (
-                <div className={`rounded-lg p-3 flex items-center gap-3 ${
-                  dataAvailability.hasData 
-                    ? 'bg-green-50 border border-green-200' 
-                    : 'bg-amber-50 border border-amber-200'
-                }`}>
-                  {dataAvailability.hasData ? (
-                    <CheckCircle className="w-4 h-4 text-green-600" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 text-amber-600" />
-                  )}
-                  <div className="flex-1">
-                    <div className={`text-sm font-medium ${
-                      dataAvailability.hasData ? 'text-green-800' : 'text-amber-800'
-                    }`}>
-                      {dataAvailability.hasData 
-                        ? `${dataAvailability.count} entries found`
-                        : 'No data found for this date range'
-                      }
-                    </div>
-                    {dataAvailability.hasData && (
-                      <div className={`text-xs ${
-                        dataAvailability.hasData ? 'text-green-600' : 'text-amber-600'
-                      }`}>
-                        {getDateRangeDisplay()}
-                      </div>
+              ) : (
+                dataAvailability && (
+                  <div
+                    className={`rounded-lg p-3 flex items-center gap-3 ${
+                      dataAvailability.hasData
+                        ? 'bg-green-50 border border-green-200'
+                        : 'bg-amber-50 border border-amber-200'
+                    }`}
+                  >
+                    {dataAvailability.hasData ? (
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-amber-600" />
                     )}
+                    <div className="flex-1">
+                      <div
+                        className={`text-sm font-medium ${
+                          dataAvailability.hasData
+                            ? 'text-green-800'
+                            : 'text-amber-800'
+                        }`}
+                      >
+                        {dataAvailability.hasData
+                          ? `${dataAvailability.count} entries found`
+                          : 'No data found for this date range'}
+                      </div>
+                      {dataAvailability.hasData && (
+                        <div
+                          className={`text-xs ${
+                            dataAvailability.hasData
+                              ? 'text-green-600'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          {getDateRangeDisplay()}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                )
               )}
 
               {/* Custom Title */}
@@ -308,7 +360,7 @@ const ExportModal: React.FC<ExportModalProps> = ({
                 <input
                   type="text"
                   value={customTitle}
-                  onChange={(e) => setCustomTitle(e.target.value)}
+                  onChange={e => setCustomTitle(e.target.value)}
                   placeholder="e.g., Medical Report for Dr. Smith"
                   className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
                   disabled={isExporting}
@@ -319,11 +371,17 @@ const ExportModal: React.FC<ExportModalProps> = ({
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Include Health Metrics</label>
-                    <p className="text-xs text-gray-500">Sleep, exercise, bowel movements, etc.</p>
+                    <label className="text-sm font-medium text-gray-700">
+                      Include Health Metrics
+                    </label>
+                    <p className="text-xs text-gray-500">
+                      Sleep, exercise, bowel movements, etc.
+                    </p>
                   </div>
                   <button
-                    onClick={() => setIncludeHealthMetrics(!includeHealthMetrics)}
+                    onClick={() =>
+                      setIncludeHealthMetrics(!includeHealthMetrics)
+                    }
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
                       includeHealthMetrics ? 'bg-indigo-600' : 'bg-gray-200'
                     }`}
@@ -347,7 +405,9 @@ const ExportModal: React.FC<ExportModalProps> = ({
                 >
                   <AlertCircle className="w-5 h-5 text-red-600" />
                   <div>
-                    <p className="text-sm font-medium text-red-800">Export Failed</p>
+                    <p className="text-sm font-medium text-red-800">
+                      Export Failed
+                    </p>
                     <p className="text-xs text-red-600">{error}</p>
                   </div>
                 </motion.div>
@@ -389,7 +449,9 @@ const ExportModal: React.FC<ExportModalProps> = ({
               </button>
               <motion.button
                 onClick={handleExport}
-                disabled={!isFormValid() || isExporting || !dataAvailability?.hasData}
+                disabled={
+                  !isFormValid() || isExporting || !dataAvailability?.hasData
+                }
                 className="flex-1 bg-gradient-to-r from-indigo-500 to-purple-500 text-white px-4 py-2 rounded-xl font-semibold disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 whileHover={!isExporting ? { scale: 1.02 } : {}}
                 whileTap={!isExporting ? { scale: 0.98 } : {}}
