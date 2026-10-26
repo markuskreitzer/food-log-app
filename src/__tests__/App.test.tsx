@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,19 +8,19 @@ import App from '../App';
 // Mock Firebase
 vi.mock('../services/firebase', () => ({
   auth: {},
-  db: {}
+  db: {},
 }));
 
 // Mock Firebase services
 vi.mock('../services/auth', () => ({
   authService: {
-    onAuthStateChanged: vi.fn((callback) => {
+    onAuthStateChanged: vi.fn(callback => {
       // Simulate auth state change with no user
       setTimeout(() => callback(null), 0);
       return () => {}; // Unsubscribe function
     }),
-    getCurrentUser: vi.fn(() => null)
-  }
+    getCurrentUser: vi.fn(() => null),
+  },
 }));
 
 describe('App', () => {
@@ -32,8 +32,10 @@ describe('App', () => {
       expect(screen.getByText('Food Timeline')).toBeInTheDocument(); // Main header
     });
 
-    // Check if the sign in button is present when not authenticated
-    expect(screen.getByText('Sign In')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAttribute(
+      'href',
+      '/profile'
+    );
   });
 
   it('shows loading state initially', () => {

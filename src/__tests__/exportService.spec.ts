@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest';
-import { exportService } from '../services/exportService';
-import type { FoodLog } from '../types';
 import { promises as fs } from 'node:fs';
 import { dirname } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { exportService } from '../services/exportService';
+import type { FoodLog } from '../types';
 
 async function ensureDir(path: string) {
   await fs.mkdir(path, { recursive: true });
@@ -75,9 +77,10 @@ describe('exportService PDF generation', () => {
       data = await data;
     }
     if (typeof Blob !== 'undefined' && data instanceof Blob) {
-      const ab = typeof (data as any).arrayBuffer === 'function'
-        ? await (data as any).arrayBuffer()
-        : await new Response(data as any).arrayBuffer();
+      const ab =
+        typeof (data as any).arrayBuffer === 'function'
+          ? await (data as any).arrayBuffer()
+          : await new Response(data as any).arrayBuffer();
       buf = Buffer.from(ab);
       expect(buf.byteLength).toBeGreaterThan(10);
       await fs.writeFile(outPath, buf);
@@ -90,7 +93,9 @@ describe('exportService PDF generation', () => {
       // Environment returns an opaque object (e.g., Promise-like blob polyfill)
       // Log a note for manual follow-up without failing the test.
       // eslint-disable-next-line no-console
-      console.warn('PDF data type not writable in this environment, skipping file write');
+      console.warn(
+        'PDF data type not writable in this environment, skipping file write'
+      );
     }
   });
 
